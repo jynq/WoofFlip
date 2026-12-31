@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { BackendContext } from './backend'
 import type { Backend } from './backend/types'
 import { ToastProvider } from './components/ToastProvider'
-import { DraftsContext, EMPTY_PHOTO, type MemeDraft } from './hooks/drafts'
+import { DraftsContext, EMPTY_PHOTO, type MemeDraft, type QuickDraft } from './hooks/drafts'
 import { I18nContext, LOCALES, saveLang, type Lang } from './i18n'
 
 type Props = { children: ReactNode; backend: Backend; initialLang: Lang }
@@ -15,6 +15,7 @@ export function Providers({ children, backend, initialLang }: Props) {
   )
   const [photo, setPhoto] = useState(EMPTY_PHOTO)
   const [meme, setMeme] = useState<MemeDraft | null>(null)
+  const [quick, setQuick] = useState<QuickDraft | null>(null)
 
   const i18n = useMemo(
     () => ({
@@ -30,7 +31,7 @@ export function Providers({ children, backend, initialLang }: Props) {
     }),
     [lang, backend, queries],
   )
-  const drafts = useMemo(() => ({ photo, setPhoto, meme, setMeme }), [photo, meme])
+  const drafts = useMemo(() => ({ photo, setPhoto, meme, setMeme, quick, setQuick }), [photo, meme, quick])
 
   return (
     <QueryClientProvider client={queries}>

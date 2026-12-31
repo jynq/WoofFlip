@@ -2,6 +2,7 @@ import { createContext, useContext, type Dispatch, type SetStateAction } from 'r
 import type { MemeText, NewPhoto } from '../backend/types'
 
 export type PhotoDraft = Omit<NewPhoto, 'picture'> & { picture: Blob | null; preview: string }
+export type QuickDraft = { picture: Blob; preview: string; meme: MemeText }
 export type MemeDraft = { photoId: string; meme: MemeText }
 
 export const EMPTY_PHOTO: PhotoDraft = {
@@ -23,6 +24,8 @@ type Drafts = {
   setPhoto: Dispatch<SetStateAction<PhotoDraft>>
   meme: MemeDraft | null
   setMeme: Dispatch<SetStateAction<MemeDraft | null>>
+  quick: QuickDraft | null
+  setQuick: Dispatch<SetStateAction<QuickDraft | null>>
 }
 
 /** Lives above the screens, so nothing typed is lost while someone creates an account. */

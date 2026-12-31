@@ -31,5 +31,8 @@ file_size_limit = "2MiB"
 [functions.delete-account]
 verify_jwt = true
 
+[functions.push]
+verify_jwt = true
+
 [functions.review-upload]
 verify_jwt = true

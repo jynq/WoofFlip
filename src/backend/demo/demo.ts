@@ -1,4 +1,5 @@
 import type { Lang } from '../../i18n'
+import { hasContent } from '../../lib/layout'
 import { AppError, type Backend, type Card, type Target } from '../types'
 import { SAMPLES } from './samples'
 import { createStore, type DemoMeme, type DemoPhoto, type DemoState } from './store'
@@ -63,7 +64,7 @@ export function createDemoBackend(getLang: () => Lang): Backend {
     mine: true,
     likes: 0,
     image: m.picture ? urlOf(m.picture) : photo.image,
-    meme: { top: m.top, bottom: m.bottom, style: m.style, flat: Boolean(m.picture) },
+    meme: { top: m.top, bottom: m.bottom, style: m.style, layout: m.layout, flat: Boolean(m.picture) },
   })
 
   function allCards(state: DemoState): Card[] {
@@ -206,7 +207,7 @@ export function createDemoBackend(getLang: () => Lang): Backend {
     async addMeme(photoId, meme) {
       const state = await store.read()
       requireNick(state)
-      if (!(meme.top + meme.bottom).trim()) throw new AppError('text_required')
+      if (!hasContent(meme)) throw new AppError('text_required')
       const photo = allCards(state).find((c) => c.type === 'photo' && c.id === photoId)
       if (!photo || photo.sourceDeleted) throw new AppError('not_found')
       if (!photo.remixable) throw new AppError('remixes_off')
@@ -264,6 +265,11 @@ export function createDemoBackend(getLang: () => Lang): Backend {
       }),
     queue: notInDemo,
     moderate: notInDemo,
+
+    // Notifications come from a server, and the demo has none.
+    pushKey: async () => null,
+    savePush: notInDemo,
+    removePush: async () => {},
 
     async signUp({ nick, adult }) {
       await chooseNick(nick, adult)

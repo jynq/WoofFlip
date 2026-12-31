@@ -150,14 +150,14 @@ describe('photos', () => {
 
   it('keeps tables and other people’s files out of reach', async () => {
     const id = await livePhoto()
-    for (const table of ['photos', 'votes', 'profiles', 'reports']) {
+    for (const table of ['photos', 'votes', 'profiles', 'reports', 'push_subscriptions']) {
       expect((await author.client.from(table).select()).error).not.toBeNull()
     }
     const path = sql(`select path from public.photos where id = '${id}'`)
     await author.client.storage.from('photos').remove([path])
     expect(await canOpen((await owner.app.photo(id)).photo.image)).toBe(true)
     await expect(author.app.deletePhoto(id, null)).rejects.toMatchObject({ code: 'not_found' })
-    for (const call of ['record_review', 'account_files', 'review_subject']) {
+    for (const call of ['record_review', 'account_files', 'review_subject', 'claim_push', 'drop_push']) {
       expect((await author.client.rpc(call, {})).error).not.toBeNull()
     }
     await expect(author.app.queue()).rejects.toMatchObject({ code: 'not_allowed' })
@@ -311,6 +311,95 @@ describe('safety', () => {
     await viewer.app.unblock(owner.nick)
     expect((await viewer.app.deck(null)).cards.map((c) => c.id)).toContain(id)
     await viewer.app.deleteAccount()
+  })
+})
+
+describe('meme layout', () => {
+  const crown = { name: 'crown' as const, x: 50, y: 20, size: 1.2, turn: -15 }
+
+  it('keeps the places of texts and stickers, and allows a meme with stickers only', async () => {
+    const id = await livePhoto()
+    const layout = { top: { x: 30, y: 70.5, size: 1.5 }, stickers: [crown] }
+    await author.app.addMeme(id, { top: 'Hi', bottom: '', style: 'classic', layout })
+    await author.app.addMeme(id, { top: '', bottom: '', style: 'classic', layout: { stickers: [crown] } })
+    const { memes } = await visitor().app.photo(id)
+    expect(memes.map((m) => m.meme?.layout)).toEqual([layout, { stickers: [crown] }])
+    const empty = { top: ' ', bottom: '', style: 'classic' as const }
+    await expect(author.app.addMeme(id, empty)).rejects.toMatchObject({ code: 'text_required' })
+  })
+
+  it('refuses anything else in the layout', async () => {
+    const id = await livePhoto()
+    const wrong = [
+      [],
+      { note: 'x' },
+      { top: { x: 1, y: 1 } },
+      { top: { x: '1', y: 1, size: 1 } },
+      { bottom: { x: 101, y: 1, size: 1 } },
+      { stickers: {} },
+      { stickers: [{ ...crown, name: '<script>' }] },
+      { stickers: [{ ...crown, more: 1 }] },
+      { stickers: Array(9).fill(crown) },
+    ]
+    for (const p_layout of wrong) {
+      const args = { p_photo: id, p_top: 'Hi', p_bottom: '', p_style: 'classic', p_layout }
+      expect((await author.client.rpc('add_meme', args)).error, JSON.stringify(p_layout)).not.toBeNull()
+    }
+  })
+})
+
+describe('phone notifications', () => {
+  const device = (endpoint = `https://fcm.googleapis.com/fcm/send/${randomUUID()}`) => ({
+    endpoint,
+    keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+  })
+  const claim = async (meme: string, by = author) =>
+    (await service.rpc('claim_push', { p_meme: meme, p_user: by.id }).throwOnError()).data
+
+  it('goes out once a day, only to people who asked for it', async () => {
+    const id = await livePhoto()
+    expect(await claim(await addMeme(id))).toBeNull()
+
+    const phone = device()
+    await owner.app.savePush(phone, 'pl')
+    const meme = await addMeme(id)
+    expect(await claim(meme, admin)).toBeNull()
+    expect(await claim(meme)).toMatchObject({
+      photo: id,
+      name: 'Burek',
+      kind: 'dog',
+      nick: author.nick,
+      devices: [{ endpoint: phone.endpoint, lang: 'pl' }],
+    })
+    expect(await claim(await addMeme(id, 'Again'))).toBeNull()
+
+    sql(`update public.profiles set last_push_at = now() - interval '25 hours' where id = '${owner.id}'`)
+    await owner.app.removePush(phone.endpoint)
+    expect(await claim(await addMeme(id, 'Off'))).toBeNull()
+  })
+
+  it('stays silent about blocked people and own memes', async () => {
+    const id = await livePhoto()
+    await owner.app.savePush(device(), 'en')
+    sql(`update public.profiles set last_push_at = null where id = '${owner.id}'`)
+    await owner.app.addMeme(id, { top: 'Me', bottom: '', style: 'classic' })
+    expect(await claim((await owner.app.mine()).memes[0].id, owner)).toBeNull()
+    const meme = await addMeme(id)
+    await owner.app.blockAuthor({ type: 'meme', id: meme })
+    expect(await claim(meme)).toBeNull()
+    await owner.app.unblock(author.nick)
+    expect(await claim(meme)).not.toBeNull()
+  })
+
+  it('accepts only known push services and moves a device to its new owner', async () => {
+    await expect(owner.app.savePush(device('https://example.com/fcm.googleapis.com/'), 'pl')).rejects.toThrow()
+    await expect(owner.app.savePush(device('http://127.0.0.1/'), 'pl')).rejects.toThrow()
+    const shared = device()
+    await owner.app.savePush(shared, 'pl')
+    await author.app.savePush(shared, 'pl')
+    await owner.app.removePush(shared.endpoint)
+    const holder = `select user_id from public.push_subscriptions where endpoint = '${shared.endpoint}'`
+    expect(sql(holder)).toBe(author.id)
   })
 })
 

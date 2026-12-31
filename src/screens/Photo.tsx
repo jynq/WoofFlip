@@ -6,9 +6,11 @@ import { ReportDialog } from '../components/ReportDialog'
 import { Screen } from '../components/Shell'
 import { Loaded } from '../components/States'
 import { useAction, usePhoto } from '../hooks/queries'
+import { useLinkId } from '../hooks/useLinkId'
+import { useMemeFile } from '../hooks/useMemeFile'
 import { go, href } from '../hooks/useRoute'
 import { useI18n } from '../i18n'
-import { drawMeme, saveMeme } from '../lib/memePicture'
+import { canSharePictures } from '../lib/share'
 
 export function Photo({ id }: { id: string }) {
   const query = usePhoto(id)
@@ -21,6 +23,7 @@ export function Photo({ id }: { id: string }) {
 
 function Details({ photo, memes }: PhotoDetails) {
   const { t } = useI18n()
+  const linkId = useLinkId(photo)
   const [reported, setReported] = useState<Card | null>(null)
   return (
     <>
@@ -55,7 +58,7 @@ function Details({ photo, memes }: PhotoDetails) {
       <ul className="grid">
         {memes.map((meme) => (
           <li key={meme.id}>
-            <Meme meme={meme} onReport={() => setReported(meme)} />
+            <Meme meme={meme} linkId={linkId} onReport={() => setReported(meme)} />
           </li>
         ))}
       </ul>
@@ -80,12 +83,17 @@ function Details({ photo, memes }: PhotoDetails) {
   )
 }
 
-function Meme({ meme, onReport }: { meme: Card; onReport: () => void }) {
+type MemeProps = { meme: Card; linkId: string | null; onReport: () => void }
+
+function Meme({ meme, linkId, onReport }: MemeProps) {
   const { t } = useI18n()
-  const save = useAction(async (_, card: Card) => {
-    const text = card.meme && !card.meme.flat ? card.meme : null
-    await saveMeme(await drawMeme(card.image, text, { watermark: true }), card.name)
+  const { save, share, copyLink } = useMemeFile({
+    image: meme.image,
+    name: meme.name,
+    meme: meme.meme && !meme.meme.flat ? meme.meme : null,
+    photoId: linkId,
   })
+  const sheet = canSharePictures()
   const remove = useAction((backend, id: string) => backend.deleteMeme(id), { done: t.photo.memeDeleted })
   return (
     <>
@@ -99,10 +107,20 @@ function Meme({ meme, onReport }: { meme: Card; onReport: () => void }) {
         <button
           type="button"
           className="icon"
+          disabled={share.isPending}
+          onClick={() => (sheet ? share.mutate() : void copyLink())}
+          aria-label={sheet ? t.share.share : t.share.copy}
+          title={sheet ? t.share.share : t.share.copy}
+        >
+          <Icon name={sheet ? 'share' : 'link'} />
+        </button>
+        <button
+          type="button"
+          className="icon"
           disabled={save.isPending}
-          onClick={() => save.mutate(meme)}
-          aria-label={t.photo.save}
-          title={t.photo.save}
+          onClick={() => save.mutate()}
+          aria-label={t.share.save}
+          title={t.share.save}
         >
           <Icon name="save" />
         </button>

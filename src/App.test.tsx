@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from './App'
@@ -7,6 +7,7 @@ import { Providers } from './Providers'
 import type { Lang } from './i18n'
 
 vi.mock('./lib/picture', () => ({ preparePicture: async (file: Blob) => file }))
+vi.mock('./lib/memePicture', () => ({ drawMeme: vi.fn(async () => new Blob(['meme'])) }))
 
 function start(hash = '', lang: Lang = 'en') {
   location.hash = hash
@@ -103,5 +104,65 @@ describe('App', () => {
   it('shows a way back from an unknown address', async () => {
     start('/photo/nothing')
     expect(await screen.findByRole('link', { name: 'Back to voting' })).toHaveAttribute('href', '#/')
+  })
+
+  it('adds, moves and removes a sticker, and publishes a meme without any text', async () => {
+    const { user, backend } = start('/photo/grump/meme')
+    await user.click(await screen.findByRole('button', { name: 'Crown' }))
+    fireEvent.change(screen.getByRole('slider', { name: 'Size' }), { target: { value: '1.5' } })
+    fireEvent.change(screen.getByRole('slider', { name: 'Turn' }), { target: { value: '-20' } })
+    await user.click(screen.getByRole('button', { name: 'Right' }))
+    screen.getAllByRole('button', { name: 'Crown' })[0].focus()
+    await user.keyboard('{ArrowDown}')
+    await user.click(screen.getByRole('button', { name: 'Bow' }))
+    await user.click(screen.getByRole('button', { name: 'Remove sticker' }))
+    await user.click(screen.getByRole('button', { name: 'Publish meme' }))
+    await join(user)
+    await user.click(await screen.findByRole('button', { name: 'Publish meme' }))
+    await screen.findByText('Meme published')
+    const [meme] = (await backend.mine()).memes
+    expect(meme.meme?.layout?.stickers).toMatchObject([{ name: 'crown', size: 1.5, turn: -20 }])
+    expect(await screen.findByRole('img', { name: 'Crown' })).toBeInTheDocument()
+  })
+
+  it('makes a meme from an own photo without an account', async () => {
+    const { user, backend } = start('/join?next=%2Fadd')
+    await user.click(await screen.findByRole('link', { name: 'Make a meme without an account' }))
+    await user.upload(screen.getByLabelText('Choose a photo'), new File(['x'], 'dog.jpg', { type: 'image/jpeg' }))
+    const download = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    await user.click(screen.getByRole('button', { name: 'Download meme' }))
+    expect(screen.getByRole('status')).toHaveTextContent('Write something or add a sticker.')
+    await user.type(screen.getByLabelText('Top text'), 'Mine')
+    await user.click(screen.getByRole('button', { name: 'Download meme' }))
+    await waitFor(() => expect(download).toHaveBeenCalledOnce())
+    download.mockRestore()
+    await user.click(screen.getByRole('button', { name: 'Copy link' }))
+    expect(await navigator.clipboard.readText()).toBe('https://woofflip.jyn.com.pl/')
+    expect((await backend.viewer()).nick).toBeNull()
+
+    await user.click(screen.getByRole('button', { name: 'Add this photo to WoofFlip' }))
+    await join(user)
+    expect(await screen.findByRole('img', { name: 'Photo preview' })).toBeInTheDocument()
+  })
+
+  it('shares the picture together with a link to the photo', async () => {
+    const share = vi.fn<(data: ShareData) => Promise<void>>().mockResolvedValue()
+    Object.assign(navigator, { share, canShare: () => true })
+    try {
+      const { user } = start('/photo/grump')
+      await user.click((await screen.findAllByRole('button', { name: 'Share' }))[0])
+      await waitFor(() => expect(share).toHaveBeenCalledOnce())
+      const [{ files, text }] = share.mock.calls[0]
+      expect(files?.[0].type).toBe('image/jpeg')
+      expect(text).toContain('https://woofflip.jyn.com.pl/#/photo/grump')
+    } finally {
+      Object.assign(navigator, { share: undefined, canShare: undefined })
+    }
+  })
+
+  it('says that the demo has no phone notifications', async () => {
+    const { user } = start('/join')
+    await join(user)
+    expect(await screen.findByText(/Phone notifications come with the full version/)).toBeVisible()
   })
 })

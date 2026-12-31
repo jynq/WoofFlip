@@ -34,6 +34,7 @@ export const en: LegalTexts = {
       heading: '5. Memes',
       paragraphs: [
         'The author of a meme gives the operator of WoofFlip and other users the same licence to their text. A meme gives its author no rights to the photo it was made from.',
+        'A meme made from your own photo without an account is created only on your device and does not reach WoofFlip. You are responsible for whom you send it to.',
         'The author of a photo can turn off new memes. Earlier ones then stay.',
       ],
     },
@@ -97,6 +98,7 @@ export const en: LegalTexts = {
       heading: 'The demo',
       paragraphs: [
         'In the demo your photos, memes, votes and nickname stay only in your browser. None of it reaches us. The points below are about the full version with accounts.',
+        'A photo used for a meme without an account also stays only on your device, in the demo and in the full version.',
       ],
     },
     {
@@ -105,6 +107,7 @@ export const en: LegalTexts = {
         'Account: email, hashed password, nickname and confirmation that you are at least 16. We need them to run your account (GDPR Art. 6(1)(b)).',
         'Content: photos, descriptions and memes. We show them as the terms describe (GDPR Art. 6(1)(b)). Location and other data stored in the file are removed in your browser, before the photo is sent.',
         'Votes, reports and blocks: when you vote without an account we create a random identifier. They serve to count the ranking and prevent abuse (GDPR Art. 6(1)(f)) and, for reports, also to meet legal duties (GDPR Art. 6(1)(c)).',
+        'Phone notifications: the notification address given by your browser, the keys to encrypt them and your language, only with your consent (GDPR Art. 6(1)(a)). You can withdraw it with the switch under Mine.',
         'pet-wet: the photo and the dog’s breed, only with separate consent (GDPR Art. 6(1)(a)). You can withdraw it under Mine.',
       ],
     },
@@ -112,13 +115,14 @@ export const en: LegalTexts = {
       heading: 'Who receives data',
       paragraphs: [
         'Supabase stores the database, accounts and files. The site runs on GitHub Pages, which logs visitors’ IP addresses. If the automatic filter is on, the OpenAI moderation service checks photos and texts. Some of these companies operate in the USA, and transfers rely on the mechanisms in Chapter V of the GDPR.',
+        'Notifications are delivered by the maker of your browser or system, for example Google, Apple, Mozilla or Microsoft. Their content is encrypted.',
         'We do not sell data or use it for advertising.',
       ],
     },
     {
       heading: 'How long',
       paragraphs: [
-        'We keep account data and content until you delete them. Reasons for removals by a moderator are kept for as long as needed for appeals and for defence against claims.',
+        'We keep account data and content until you delete them, and the notification address until you turn notifications off, sign out or delete your account. Reasons for removals by a moderator are kept for as long as needed for appeals and for defence against claims.',
       ],
     },
     {
