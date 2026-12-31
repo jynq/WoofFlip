@@ -4,7 +4,7 @@
 
 Swipe animal photos, vote for the best ones and turn them into memes. A React and TypeScript web app with a Supabase backend, in Polish and English.
 
-**Live:** https://jynq.github.io/WoofFlip/
+**Live:** https://woofflip.jyn.com.pl/
 
 ## Features
 

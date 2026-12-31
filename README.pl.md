@@ -4,7 +4,7 @@
 
 Przesuwaj zdjęcia zwierząt, głosuj na najlepsze i rób z nich memy. Aplikacja webowa w React i TypeScript z zapleczem w Supabase, po polsku i angielsku.
 
-**Strona:** https://jynq.github.io/WoofFlip/
+**Strona:** https://woofflip.jyn.com.pl/
 
 ## Funkcje
 
