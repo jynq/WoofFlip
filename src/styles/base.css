@@ -1,0 +1,137 @@
+/* A sunny toy box by day, the same box under a lamp by night. */
+:root {
+  color-scheme: light;
+  --bg: light-dark(#ffd02e, #241a08);
+  --ink: light-dark(#241505, #ffefc4);
+  --card: light-dark(#fff, #3a2b10);
+  --soft: light-dark(#ffe384, #3a2b10);
+  --dim: light-dark(#5e430c, #d9bf82);
+  --stage: light-dark(#f3bf14, #171004);
+  --hot: #d81f37;
+  --on-hot: #fff;
+  --dark: #16161a;
+  --jyn: light-dark(#4338ca, #a5b4fc);
+  --font: 'Baloo 2 Variable', 'Trebuchet MS', sans-serif;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--stage);
+  color: var(--ink);
+  font: 500 16px/1.4 var(--font);
+}
+#root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 520px;
+  margin-inline: auto;
+  background: var(--bg);
+}
+h1,
+h2,
+p,
+ol,
+ul,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+ol,
+ul {
+  list-style: none;
+}
+h1 {
+  font-size: 26px;
+  line-height: 1.1;
+  font-weight: 700;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+h1:focus {
+  outline: none;
+}
+h2 {
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 700;
+}
+small,
+.small {
+  font-size: 14px;
+}
+a {
+  color: inherit;
+}
+a:has(.pic) {
+  text-decoration: none;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  color: inherit;
+}
+button {
+  border: 0;
+  padding: 0;
+  background: none;
+  cursor: pointer;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+.dim {
+  color: var(--dim);
+}
+.center {
+  text-align: center;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The new theme grows over the old one, see useTheme. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+@media (hover: hover) {
+  :is(.cta, .ghost, .round, .ideas button, .chips button):not(:disabled):hover {
+    filter: brightness(1.06);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.cta, .ghost, .round):active:not(:disabled) {
+    scale: 0.96;
+  }
+}

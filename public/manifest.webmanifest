@@ -1,0 +1,9 @@
+{
+  "name": "WoofFlip",
+  "short_name": "WoofFlip",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#ffd02e",
+  "theme_color": "#ffd02e",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

@@ -1,0 +1,142 @@
+export type Kind = 'dog' | 'cat' | 'other'
+export type MemeStyle = 'classic' | 'bubble' | 'label'
+export type Status = 'pending' | 'live' | 'hidden'
+export type TargetType = 'photo' | 'meme'
+
+export const KINDS: Kind[] = ['dog', 'cat', 'other']
+export const MEME_STYLES: MemeStyle[] = ['classic', 'bubble', 'label']
+export const REPORT_REASONS = ['stolen', 'person', 'cruelty', 'adult', 'hate', 'other'] as const
+export type ReportReason = (typeof REPORT_REASONS)[number]
+
+export type MemeText = { top: string; bottom: string; style: MemeStyle }
+
+/** One thing people can vote on: an original photo or a meme made from it. */
+export type Card = {
+  type: TargetType
+  id: string
+  photoId: string
+  name: string
+  description: string
+  kind: Kind
+  breed: string | null
+  image: string
+  /** Focal point for cropping, as a CSS object-position. */
+  focus?: string
+  author: string | null
+  mine: boolean
+  likes: number
+  remixes: number
+  remixable: boolean
+  petWet: boolean
+  sourceDeleted: boolean
+  status: Status
+  /** `flat` means the text is already part of the picture. */
+  meme?: MemeText & { flat: boolean }
+}
+
+export type Target = Pick<Card, 'type' | 'id'>
+
+export type Viewer = { signedIn: boolean; nick: string | null; admin: boolean; unread: number }
+export type Deck = { cards: Card[]; done: number; size: number }
+export type PhotoDetails = { photo: Card; memes: Card[] }
+
+export type Notice = {
+  id: number
+  kind: 'remix' | 'photo_approved' | 'photo_removed' | 'meme_removed' | 'meme_source_deleted'
+  photoId: string | null
+  at: string
+  unread: boolean
+  name?: string
+  nick?: string
+  reason?: string
+}
+
+export type Mine = { photos: Card[]; kept: Card[]; memes: Card[]; notices: Notice[]; blocked: string[] }
+
+export type NewPhoto = {
+  picture: Blob
+  name: string
+  description: string
+  kind: Kind
+  breed: string
+  hasPeople: boolean
+  owns: boolean
+  licence: boolean
+  petWet: boolean
+}
+
+export type KeptMeme = { id: string; picture: Blob }
+export type QueueItem = Card & { flags: string[]; people: boolean; reports: { reason: ReportReason; note: string }[] }
+export type SignUp = { nick: string; email: string; password: string; adult: boolean }
+
+export const ERROR_CODES = [
+  'adult_required',
+  'consent_required',
+  'delete_failed',
+  'email_invalid',
+  'email_taken',
+  'invalid_credentials',
+  'limit_reached',
+  'nick_invalid',
+  'nick_taken',
+  'no_account',
+  'not_allowed',
+  'not_found',
+  'offline',
+  'picture_too_small',
+  'picture_unreadable',
+  'reason_required',
+  'remixes_off',
+  'text_required',
+  'too_many_requests',
+  'unknown',
+  'weak_password',
+] as const
+export type ErrorCode = (typeof ERROR_CODES)[number]
+
+export class AppError extends Error {
+  code: ErrorCode
+  constructor(code: ErrorCode, options?: ErrorOptions) {
+    super(code, options)
+    this.code = code
+  }
+}
+
+export interface Backend {
+  /** True when everything lives only in this browser. */
+  demo: boolean
+  viewer(): Promise<Viewer>
+  deck(kind: Kind | null): Promise<Deck>
+  vote(target: Target, liked: boolean): Promise<void>
+  undoVote(target: Target): Promise<void>
+  ranking(): Promise<Card[]>
+  photo(id: string): Promise<PhotoDetails>
+  mine(): Promise<Mine>
+  markNoticesRead(): Promise<void>
+
+  /** Resolves to the status the photo starts with. */
+  addPhoto(photo: NewPhoto): Promise<Status>
+  addMeme(photoId: string, meme: MemeText): Promise<void>
+  setRemixable(photoId: string, on: boolean): Promise<void>
+  withdrawPetWet(photoId: string): Promise<void>
+  /** The original always goes. `keep` holds finished pictures of the memes that stay, or null to delete them all. */
+  deletePhoto(photoId: string, keep: KeptMeme[] | null): Promise<void>
+  deleteKeptMemes(photoId: string): Promise<void>
+  deleteMeme(memeId: string): Promise<void>
+
+  report(target: Target, reason: ReportReason, note: string): Promise<void>
+  blockAuthor(target: Target): Promise<void>
+  unblock(nick: string): Promise<void>
+  queue(): Promise<QueueItem[]>
+  moderate(target: Target, approve: boolean, reason: string, ban: boolean): Promise<void>
+
+  /** Resolves to 'confirm' when the e-mail address has to be confirmed first. */
+  signUp(form: SignUp): Promise<'done' | 'confirm'>
+  chooseNick(nick: string, adult: boolean): Promise<void>
+  signIn(email: string, password: string): Promise<void>
+  signOut(): Promise<void>
+  sendPasswordReset(email: string): Promise<void>
+  setPassword(password: string): Promise<void>
+  onPasswordRecovery(callback: () => void): () => void
+  deleteAccount(): Promise<void>
+}
