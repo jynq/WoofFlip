@@ -1,0 +1,107 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { App } from './App'
+import { createDemoBackend } from './backend/demo/demo'
+import { Providers } from './Providers'
+import type { Lang } from './i18n'
+
+vi.mock('./lib/picture', () => ({ preparePicture: async (file: Blob) => file }))
+
+function start(hash = '', lang: Lang = 'en') {
+  location.hash = hash
+  document.documentElement.lang = lang
+  const backend = createDemoBackend(() => document.documentElement.lang as Lang)
+  render(
+    <Providers backend={backend} initialLang={lang}>
+      <App />
+    </Providers>,
+  )
+  return { user: userEvent.setup(), backend }
+}
+
+async function join(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(await screen.findByLabelText('Nickname'), 'tester')
+  await user.click(screen.getByLabelText('I am 16 or older.'))
+  await user.click(screen.getByRole('button', { name: 'Create account' }))
+}
+
+describe('App', () => {
+  it('votes with the buttons and takes a vote back', async () => {
+    const { user } = start()
+    await screen.findByText('0 of 20 today')
+    const first = screen.getByRole('link', { name: /see the photo/ }).textContent
+    await user.click(screen.getByRole('button', { name: 'Woof!' }))
+    await screen.findByText('1 of 20 today')
+    await user.click(screen.getByRole('button', { name: 'Undo vote' }))
+    await screen.findByText('0 of 20 today')
+    expect(screen.getByRole('link', { name: /see the photo/ })).toHaveTextContent(first!)
+  })
+
+  it('switches language, also for the sample texts', async () => {
+    const { user } = start('/photo/grump')
+    await screen.findByText(/Someone sat in his chair/)
+    await user.click(screen.getByRole('button', { name: 'Przełącz na polski' }))
+    await screen.findByText(/Ktoś usiadł na jego fotelu/)
+    expect(document.documentElement.lang).toBe('pl')
+    expect(localStorage.getItem('woofflip-lang')).toBe('pl')
+  })
+
+  it('remembers the theme', async () => {
+    document.documentElement.dataset.theme = 'light'
+    const { user } = start()
+    await user.click(await screen.findByRole('button', { name: 'Turn on dark theme' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('woofflip-theme')).toBe('dark')
+    expect(screen.getByRole('button', { name: 'Turn on light theme' })).toBeVisible()
+  })
+
+  it('keeps a meme while its author creates an account', async () => {
+    const { user } = start('/photo/grump/meme')
+    await user.type(await screen.findByLabelText('Top text'), 'My meme')
+    await user.click(screen.getByRole('button', { name: 'Publish meme' }))
+    await join(user)
+    expect(await screen.findByLabelText('Top text')).toHaveValue('My meme')
+    await user.click(screen.getByRole('button', { name: 'Publish meme' }))
+    expect(await screen.findByText('3 memes')).toBeVisible()
+    expect(screen.getByText('My meme')).toBeInTheDocument()
+  })
+
+  it('adds a photo with consents and deletes it', async () => {
+    const { user } = start('/add')
+    await join(user)
+    const publish = await screen.findByRole('button', { name: 'Add photo' })
+    await user.click(publish)
+    expect(screen.getByRole('status')).toHaveTextContent('tick the first two consents')
+
+    await user.upload(screen.getByLabelText('Choose a photo'), new File(['x'], 'dog.jpg', { type: 'image/jpeg' }))
+    await user.type(screen.getByLabelText('Name'), 'Burek')
+    expect(screen.queryByLabelText(/pet-wet/)).toBeNull()
+    await user.type(screen.getByLabelText(/Breed/), 'beagle')
+    await user.click(screen.getByLabelText(/pet-wet/))
+    await user.click(screen.getByLabelText(/This is my photo/))
+    await user.click(screen.getByLabelText(/I agree that others/))
+    await user.click(publish)
+
+    await user.click(await screen.findByRole('link', { name: 'Delete photo' }))
+    expect(await screen.findByText(/Nobody has made a meme from it.*pet-wet too/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Delete photo' }))
+    expect(await screen.findByText('You have no photos here yet.')).toBeVisible()
+  })
+
+  it('reports a photo and can block its author', async () => {
+    const { user, backend } = start('/photo/trio')
+    await user.click(await screen.findByRole('button', { name: 'Report' }))
+    const dialog = screen.getByRole('dialog')
+    await user.click(within(dialog).getByLabelText('An animal is being harmed'))
+    await user.click(within(dialog).getByLabelText(/this person’s content/))
+    await user.click(within(dialog).getByRole('button', { name: 'Send report' }))
+    await waitFor(async () => expect((await backend.mine()).blocked).toEqual(['psia.mama']))
+    await waitFor(() => expect(location.hash).toBe('#/'))
+  })
+
+  it('shows a way back from an unknown address', async () => {
+    start('/photo/nothing')
+    expect(await screen.findByRole('link', { name: 'Back to voting' })).toHaveAttribute('href', '#/')
+  })
+})

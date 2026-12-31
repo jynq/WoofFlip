@@ -1,0 +1,137 @@
+import type { LegalTexts } from '.'
+
+export const en: LegalTexts = {
+  terms: [
+    {
+      heading: '1. Who runs WoofFlip',
+      paragraphs: [
+        'WoofFlip is run by Łukasz Filip Jyn as a sole trader in Poland. Full company and contact details are at jyn.com.pl. The same address is the contact point for users and authorities, in Polish and English.',
+      ],
+    },
+    {
+      heading: '2. Your account',
+      paragraphs: [
+        'You can browse and vote without an account. You need one to add photos and publish memes. Accounts are for people who are at least 16.',
+        'You can delete your account at any time under Mine.',
+      ],
+    },
+    {
+      heading: '3. Photos you may add',
+      paragraphs: [
+        'Add only photos that are yours, or that you have enough rights to in order to give the permissions in these terms. If there are people in the photo, they must agree to it being published.',
+        'A photo must not show animals being harmed or be made at the expense of their welfare.',
+      ],
+    },
+    {
+      heading: '4. The photo stays yours',
+      paragraphs: [
+        'By adding a photo you give the operator of WoofFlip a non-exclusive, free, worldwide licence for as long as the photo, or memes left from it, stay on the service. It covers storing and reproducing the photo, resizing it, making it publicly available online, and showing it to present and promote WoofFlip.',
+        'You also agree that other users may, on the same terms, copy and crop the photo, add text to it and make memes and other derivative works from it, publish them on WoofFlip, download them and share them elsewhere. The operator may grant them such a sublicence.',
+        'We do not use photos to train artificial intelligence and we do not sell them.',
+      ],
+    },
+    {
+      heading: '5. Memes',
+      paragraphs: [
+        'The author of a meme gives the operator of WoofFlip and other users the same licence to their text. A meme gives its author no rights to the photo it was made from.',
+        'The author of a photo can turn off new memes. Earlier ones then stay.',
+      ],
+    },
+    {
+      heading: '6. Deleting a photo',
+      paragraphs: [
+        'You can delete a photo at any time. If memes were made from it, you choose whether they go with it or stay without your name or a link to the photo. You can delete the remaining memes later.',
+        'We cannot take back memes that someone has already downloaded or shared outside WoofFlip.',
+      ],
+    },
+    {
+      heading: '7. The pet-wet app',
+      paragraphs: [
+        'A dog photo with a breed given may be shown in the pet-wet app, run by the same company, only if you give separate consent. It serves purely as an example of the breed, with no advertising and no training of artificial intelligence. Photos with people in them are not passed on.',
+        'You can withdraw consent under Mine. Not giving it changes nothing on WoofFlip.',
+      ],
+    },
+    {
+      heading: '8. What is not allowed',
+      paragraphs: [
+        'Do not publish other people’s photos without permission, illegal content, violence, sexual content, hate, harassment, other people’s personal data or spam. Do not cheat in the voting.',
+      ],
+    },
+    {
+      heading: '9. Reports and moderation',
+      paragraphs: [
+        'Any content can be reported with the “Report” button, even without an account. We may hide reported content until it is checked. A person makes the decision and the automatic filter only helps.',
+        'When we remove content or block an account, we tell the author why. You can appeal by writing to the address given at jyn.com.pl, and a person will review it. You can also go to court or use out-of-court dispute settlement.',
+        'When a photo breaks the law or these terms, we remove it together with all its memes. Accounts that do this seriously or repeatedly are blocked.',
+      ],
+    },
+    {
+      heading: '10. Ranking and card order',
+      paragraphs: [
+        'The daily deck shows content from the last 48 hours first, then the rest in random order. The ranking depends on the share of that day’s voters who chose Woof!. Votes without an account count for less. We do not pick cards based on a profile of you.',
+      ],
+    },
+    {
+      heading: '11. The service and complaints',
+      paragraphs: [
+        'WoofFlip is free. You need an up-to-date browser with JavaScript turned on and internet access. The service may have interruptions.',
+        'Send complaints to the address given at jyn.com.pl. We reply within 14 days.',
+      ],
+    },
+    {
+      heading: '12. Changes and law',
+      paragraphs: [
+        'We announce changes to these terms in the app at least 14 days ahead. A change does not widen the permissions for photos that are already added.',
+        'Polish law applies. This does not take away the protection consumers have under the law of the country they live in.',
+      ],
+    },
+  ],
+  privacy: [
+    {
+      heading: 'Data controller',
+      paragraphs: [
+        'The data controller is Łukasz Filip Jyn, a sole trader in Poland. The address and contact details are at jyn.com.pl.',
+      ],
+    },
+    {
+      heading: 'The demo',
+      paragraphs: [
+        'In the demo your photos, memes, votes and nickname stay only in your browser. None of it reaches us. The points below are about the full version with accounts.',
+      ],
+    },
+    {
+      heading: 'What data and why',
+      paragraphs: [
+        'Account: email, hashed password, nickname and confirmation that you are at least 16. We need them to run your account (GDPR Art. 6(1)(b)).',
+        'Content: photos, descriptions and memes. We show them as the terms describe (GDPR Art. 6(1)(b)). Location and other data stored in the file are removed in your browser, before the photo is sent.',
+        'Votes, reports and blocks: when you vote without an account we create a random identifier. They serve to count the ranking and prevent abuse (GDPR Art. 6(1)(f)) and, for reports, also to meet legal duties (GDPR Art. 6(1)(c)).',
+        'pet-wet: the photo and the dog’s breed, only with separate consent (GDPR Art. 6(1)(a)). You can withdraw it under Mine.',
+      ],
+    },
+    {
+      heading: 'Who receives data',
+      paragraphs: [
+        'Supabase stores the database, accounts and files. The site runs on GitHub Pages, which logs visitors’ IP addresses. If the automatic filter is on, the OpenAI moderation service checks photos and texts. Some of these companies operate in the USA, and transfers rely on the mechanisms in Chapter V of the GDPR.',
+        'We do not sell data or use it for advertising.',
+      ],
+    },
+    {
+      heading: 'How long',
+      paragraphs: [
+        'We keep account data and content until you delete them. Reasons for removals by a moderator are kept for as long as needed for appeals and for defence against claims.',
+      ],
+    },
+    {
+      heading: 'Your rights',
+      paragraphs: [
+        'You can ask for access to your data, a copy, correction, deletion, restriction or transfer, object to its use and withdraw consent. You can also complain to the President of the Personal Data Protection Office in Poland, or to the authority in your country.',
+      ],
+    },
+    {
+      heading: 'Browser storage',
+      paragraphs: [
+        'We use no cookies and no analytics. Your browser stores the theme, the language and the sign-in session, and in the demo also the content you add.',
+      ],
+    },
+  ],
+}

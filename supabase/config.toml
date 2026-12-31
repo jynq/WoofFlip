@@ -1,0 +1,35 @@
+project_id = "woofflip"
+
+[api]
+port = 54321
+schemas = ["public"]
+max_rows = 200
+
+[db]
+port = 54322
+major_version = 17
+
+[auth]
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173/**", "https://jynq.github.io/WoofFlip/**"]
+enable_signup = true
+enable_anonymous_sign_ins = true
+minimum_password_length = 8
+
+[auth.rate_limit]
+anonymous_users = 30
+sign_in_sign_ups = 30
+
+[auth.email]
+enabled = true
+double_confirm_changes = true
+enable_confirmations = false
+
+[storage]
+file_size_limit = "2MiB"
+
+[functions.delete-account]
+verify_jwt = true
+
+[functions.review-upload]
+verify_jwt = true
