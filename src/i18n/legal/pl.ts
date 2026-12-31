@@ -34,6 +34,7 @@ export const pl: LegalTexts = {
       heading: '5. Memy',
       paragraphs: [
         'Autor mema udziela prowadzącemu WoofFlip i innym użytkownikom takiej samej licencji na swój tekst. Mem nie daje jego autorowi praw do zdjęcia, z którego powstał.',
+        'Mem z własnego zdjęcia, zrobiony bez konta, powstaje tylko na Twoim urządzeniu i nie trafia do WoofFlip. Odpowiadasz za to, komu go wyślesz.',
         'Autor zdjęcia może wyłączyć robienie nowych memów. Wcześniejsze wtedy zostają.',
       ],
     },
@@ -97,6 +98,7 @@ export const pl: LegalTexts = {
       heading: 'Wersja demo',
       paragraphs: [
         'W wersji demo zdjęcia, memy, głosy i nick zostają wyłącznie w Twojej przeglądarce. Nic z tego do nas nie trafia. Poniższe punkty dotyczą pełnej wersji z kontami.',
+        'Zdjęcie użyte do mema bez konta także zostaje wyłącznie na Twoim urządzeniu, w demo i w pełnej wersji.',
       ],
     },
     {
@@ -105,6 +107,7 @@ export const pl: LegalTexts = {
         'Konto: e-mail, zaszyfrowane hasło, nick i potwierdzenie ukończenia 16 lat. Są potrzebne do prowadzenia konta (art. 6 ust. 1 lit. b RODO).',
         'Treści: zdjęcia, opisy i memy. Pokazujemy je zgodnie z regulaminem (art. 6 ust. 1 lit. b RODO). Lokalizację i inne dane zapisane w pliku usuwamy w Twojej przeglądarce, przed wysłaniem zdjęcia.',
         'Głosy, zgłoszenia i blokady: przy głosowaniu bez konta tworzymy losowy identyfikator. Służą do liczenia rankingu i ochrony przed nadużyciami (art. 6 ust. 1 lit. f RODO), a przy zgłoszeniach także do spełnienia obowiązków prawnych (art. 6 ust. 1 lit. c RODO).',
+        'Powiadomienia na telefon: adres powiadomień nadany przez przeglądarkę, klucze do ich szyfrowania i język, wyłącznie za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Wycofasz ją przełącznikiem w zakładce Moje.',
         'pet-wet: zdjęcie i rasa psa, wyłącznie za osobną zgodą (art. 6 ust. 1 lit. a RODO). Wycofasz ją w zakładce Moje.',
       ],
     },
@@ -112,13 +115,14 @@ export const pl: LegalTexts = {
       heading: 'Komu przekazujemy dane',
       paragraphs: [
         'Bazę, konta i pliki przechowuje Supabase. Strona działa na GitHub Pages, które zapisuje adresy IP odwiedzających. Jeśli włączony jest automatyczny filtr, zdjęcia i teksty sprawdza usługa moderacji OpenAI. Część tych firm działa w USA, a przekazanie opiera się na mechanizmach z rozdziału V RODO.',
+        'Powiadomienia dostarcza producent Twojej przeglądarki lub systemu, na przykład Google, Apple, Mozilla lub Microsoft. Ich treść jest zaszyfrowana.',
         'Danych nie sprzedajemy i nie używamy do reklam.',
       ],
     },
     {
       heading: 'Jak długo',
       paragraphs: [
-        'Dane konta i treści trzymamy do ich usunięcia przez Ciebie. Powody usunięcia treści przez moderatora przechowujemy przez czas potrzebny do odwołania i obrony przed roszczeniami.',
+        'Dane konta i treści trzymamy do ich usunięcia przez Ciebie, a adres powiadomień do ich wyłączenia, wylogowania lub usunięcia konta. Powody usunięcia treści przez moderatora przechowujemy przez czas potrzebny do odwołania i obrony przed roszczeniami.',
       ],
     },
     {

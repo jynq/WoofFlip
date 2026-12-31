@@ -14,6 +14,12 @@ const PATHS = {
   flag: 'M6 21V4h11l-2 4 2 4H6',
   photo:
     'M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3M9 8.8a1.7 1.7 0 1 0 0 3.4a1.7 1.7 0 1 0 0-3.4M4 17l5-4 3.5 3 3-2.5 4.5 4',
+  share: 'M12 15V3M7.5 7.5 12 3l4.5 4.5M6 11v8a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-8',
+  link: 'M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3A4.5 4.5 0 0 0 11 19.4l1-1',
+  ArrowLeft: 'M20 12H4M10 6l-6 6 6 6',
+  ArrowRight: 'M4 12h16M14 6l6 6-6 6',
+  ArrowUp: 'M12 20V4M6 10l6-6 6 6',
+  ArrowDown: 'M12 4v16M6 14l6 6 6-6',
   save: 'M12 4v11M7 10.5l5 5 5-5M5 20h14',
 }
 export type IconName = keyof typeof PATHS

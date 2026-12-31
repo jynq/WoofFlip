@@ -154,9 +154,17 @@ export function createSupabaseBackend(
         throw error
       }
     },
-    async addMeme(photoId, { top, bottom, style }) {
-      const id = await call<string>('add_meme', { p_photo: photoId, p_top: top, p_bottom: bottom, p_style: style })
+    async addMeme(photoId, { top, bottom, style, layout = {} }) {
+      const id = await call<string>('add_meme', {
+        p_photo: photoId,
+        p_top: top,
+        p_bottom: bottom,
+        p_style: style,
+        p_layout: layout,
+      })
       await review('meme', id)
+      // The meme is published either way, so nobody has to wait for the notification.
+      void client.functions.invoke('push', { body: { meme: id } })
     },
     setRemixable: (id, on) => call('set_remixable', { p_id: id, p_on: on }),
     withdrawPetWet: (id) => call('withdraw_pet_wet', { p_id: id }),
@@ -188,6 +196,14 @@ export function createSupabaseBackend(
           p_ban: ban,
         }),
       ),
+
+    async pushKey() {
+      const { data } = await client.functions.invoke<{ key: string | null }>('push', { method: 'GET' })
+      return data?.key ?? null
+    },
+    savePush: ({ endpoint, keys }, lang) =>
+      call('save_push', { p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth, p_lang: lang }),
+    removePush: (endpoint) => call('remove_push', { p_endpoint: endpoint }),
 
     async signUp({ nick, email, password, adult }) {
       if (!(await call<boolean>('nick_available', { p_nick: nick }))) throw new AppError('nick_taken')

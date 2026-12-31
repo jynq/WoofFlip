@@ -43,6 +43,28 @@ export function Check({ checked, onChange, note, required, children }: CheckProp
   )
 }
 
+type RangeProps = {
+  id: string
+  label: string
+  min: number
+  max: number
+  step: number
+  value: number
+  /** The value as people read it, for example "120%". */
+  text: string
+  onChange: (value: number) => void
+}
+
+export function Range({ id, label, text, onChange, ...input }: RangeProps) {
+  return (
+    <div className="range">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} type="range" aria-valuetext={text} onChange={(e) => onChange(Number(e.target.value))} {...input} />
+      <span aria-hidden="true">{text}</span>
+    </div>
+  )
+}
+
 type SegmentsProps<T extends string> = {
   label: string
   options: readonly T[]

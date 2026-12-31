@@ -1,47 +1,33 @@
-import { useState, type ChangeEvent } from 'react'
 import { KINDS, type NewPhoto } from '../backend/types'
 import { Check, Field, Segments } from '../components/fields'
-import { Icon } from '../components/Icon'
+import { PhotoPicker } from '../components/PhotoPicker'
 import { Picture } from '../components/Picture'
 import { Screen } from '../components/Shell'
 import { useToast } from '../components/toast'
 import { EMPTY_PHOTO, useDrafts, type PhotoDraft } from '../hooks/drafts'
-import { errorCode, useAction } from '../hooks/queries'
+import { useAction } from '../hooks/queries'
 import { go, href } from '../hooks/useRoute'
 import { useI18n } from '../i18n'
-import { preparePicture } from '../lib/picture'
 
 export function Add() {
   const { t } = useI18n()
   const toast = useToast()
   const { photo: draft, setPhoto: setDraft } = useDrafts()
-  const [reading, setReading] = useState(false)
   const change = (part: Partial<PhotoDraft>) => setDraft((old) => ({ ...old, ...part }))
   const ready = draft.picture !== null && draft.owns && draft.licence
   const petWetOffered = draft.kind === 'dog' && draft.breed.trim() !== '' && !draft.hasPeople
 
-  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
-    setReading(true)
-    try {
-      const picture = await preparePicture(file)
-      if (draft.preview) URL.revokeObjectURL(draft.preview)
-      // These consents are about one particular photo, so a new one starts without them.
-      change({
-        picture,
-        preview: URL.createObjectURL(picture),
-        owns: false,
-        licence: false,
-        hasPeople: false,
-        petWet: false,
-      })
-    } catch (error) {
-      toast(t.errors[errorCode(error)])
-    } finally {
-      setReading(false)
-    }
+  const pick = (picture: Blob) => {
+    if (draft.preview) URL.revokeObjectURL(draft.preview)
+    // These consents are about one particular photo, so a new one starts without them.
+    change({
+      picture,
+      preview: URL.createObjectURL(picture),
+      owns: false,
+      licence: false,
+      hasPeople: false,
+      petWet: false,
+    })
   }
 
   const publish = useAction((backend, photo: NewPhoto) => backend.addPhoto(photo), {
@@ -77,12 +63,15 @@ export function Add() {
           {draft.preview && (
             <Picture card={{ image: draft.preview, name: t.add.preview, description: '' }} className="wide" eager />
           )}
-          <input id="file" type="file" accept="image/*" className="vh" onChange={pick} disabled={reading} />
-          <label htmlFor="file" className={draft.preview ? 'pill' : 'pick'}>
-            {!draft.preview && <Icon name="photo" size={44} />}
-            {reading ? t.ui.loading : draft.preview ? t.add.pickOther : t.add.pick}
-          </label>
+          <PhotoPicker onPick={pick} className={draft.preview ? 'pill' : undefined}>
+            {draft.preview ? t.add.pickOther : undefined}
+          </PhotoPicker>
         </div>
+        {!draft.preview && (
+          <a className="link" href={href('/meme')}>
+            {t.quick.instead}
+          </a>
+        )}
         <Segments
           label={t.add.kind}
           options={KINDS}

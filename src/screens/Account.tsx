@@ -107,6 +107,11 @@ export function Account({ next }: { next: string }) {
   return (
     <Screen title={needsNick ? t.account.chooseNickTitle : t.account.joinTitle} back="/">
       <p>{demo ? t.account.demoText : needsNick ? t.account.chooseNickText : t.account.joinText}</p>
+      {next === '/add' && (
+        <a className="ghost" href={href('/meme')}>
+          {t.quick.noAccount}
+        </a>
+      )}
       <Form onSubmit={() => join.mutate()} submit={t.account.join} busy={join.isPending}>
         <Field
           id="nick"

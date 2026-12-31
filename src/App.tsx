@@ -13,6 +13,7 @@ import { MemeEditor } from './screens/MemeEditor'
 import { Mine } from './screens/Mine'
 import { Moderation } from './screens/Moderation'
 import { Photo } from './screens/Photo'
+import { QuickMeme } from './screens/QuickMeme'
 import { Ranking } from './screens/Ranking'
 import { Vote } from './screens/Vote'
 
@@ -39,6 +40,8 @@ export function App() {
         return <Ranking />
       case 'add':
         return <MembersOnly next="/add" />
+      case 'meme':
+        return <QuickMeme />
       case 'me':
         return <Mine />
       case 'join':

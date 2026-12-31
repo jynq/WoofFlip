@@ -4,6 +4,7 @@ import { useBackend } from '../backend'
 import type { Card, Mine as MineData, Notice } from '../backend/types'
 import { MemeChoice } from '../components/MemeChoice'
 import { Dialog } from '../components/Dialog'
+import { PushSetting } from '../components/PushSetting'
 import { Picture } from '../components/Picture'
 import { Screen, ThemeToggle } from '../components/Shell'
 import { Loaded } from '../components/States'
@@ -11,6 +12,7 @@ import { useAction, useMine, useViewer } from '../hooks/queries'
 import { go, href, joinHref } from '../hooks/useRoute'
 import { LANGS, LOCALES, useI18n } from '../i18n'
 import { finishMemes } from '../lib/keep'
+import { currentPush } from '../lib/push'
 
 export function Mine() {
   const { t } = useI18n()
@@ -28,6 +30,9 @@ export function Mine() {
               <p>{t.mine.guest}</p>
               <a className="cta" href={joinHref('/me')}>
                 {t.account.join}
+              </a>
+              <a className="ghost" href={href('/meme')}>
+                {t.quick.noAccount}
               </a>
             </>
           )
@@ -205,7 +210,16 @@ function Settings({ mine }: { mine?: MineData }) {
   const viewer = useViewer().data
   const [removing, setRemoving] = useState(false)
   const forget = useForgetViewer()
-  const signOut = useAction((backend) => backend.signOut().then(forget))
+  const signOut = useAction(async (backend) => {
+    // Whoever uses this device next must not get notifications meant for this person.
+    const push = await currentPush()
+    if (push) {
+      await push.unsubscribe()
+      await backend.removePush(push.endpoint).catch(() => {})
+    }
+    await backend.signOut()
+    forget()
+  })
   return (
     <>
       <h2>{t.mine.settings}</h2>
@@ -224,6 +238,7 @@ function Settings({ mine }: { mine?: MineData }) {
           <span>{t.mine.theme}</span>
           <ThemeToggle />
         </div>
+        {viewer?.nick && <PushSetting />}
         {viewer?.admin && (
           <a className="link" href={href('/moderation')}>
             {t.mine.moderation}
@@ -277,6 +292,7 @@ function RemoveAccount({ photos, onClose }: { photos: Card[]; onClose: () => voi
         }
       }
       await backend.deleteAccount()
+      await (await currentPush())?.unsubscribe()
       forget()
     },
     {

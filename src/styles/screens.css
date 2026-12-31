@@ -127,6 +127,9 @@ main {
 .ghost {
   border: 2px solid var(--ink);
 }
+label.link {
+  cursor: pointer;
+}
 .link {
   display: inline-flex;
   align-items: center;
@@ -247,6 +250,63 @@ main {
   background: var(--soft);
   font-size: 15px;
 }
+/* Meme editor */
+.adjust {
+  display: grid;
+  gap: 4px;
+  padding-block: 12px;
+}
+.adjust strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.range {
+  display: grid;
+  grid-template-columns: 5em 1fr 3.4em;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+}
+.range input {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--hot);
+}
+.range span {
+  text-align: right;
+}
+.moves {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.moves .icon {
+  background: var(--bg);
+}
+.moves .link {
+  margin-left: auto;
+}
+.palette {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.palette button {
+  aspect-ratio: 1;
+  min-height: 44px;
+  padding: 6px;
+  border-radius: 16px;
+  background: #fff;
+}
+.palette img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .picker {
   position: relative;
   overflow: hidden;
@@ -424,6 +484,9 @@ main {
 .round.yes {
   background: var(--hot);
   color: var(--on-hot);
+}
+.empty .link {
+  justify-self: center;
 }
 .empty {
   display: grid;

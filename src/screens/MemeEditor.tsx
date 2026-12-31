@@ -1,15 +1,16 @@
-import { useEffect } from 'react'
-import { MEME_STYLES, type Card, type MemeText } from '../backend/types'
-import { Field, Segments } from '../components/fields'
-import { Picture } from '../components/Picture'
+import type { Card, MemeText } from '../backend/types'
+import { MemeTools } from '../components/MemeTools'
 import { Screen } from '../components/Shell'
+import { ShareButtons } from '../components/ShareButtons'
 import { Loaded, NotFound } from '../components/States'
 import { useToast } from '../components/toast'
 import { EMPTY_MEME, useDrafts } from '../hooks/drafts'
 import { useAction, usePhoto, useViewer } from '../hooks/queries'
+import { useLinkId } from '../hooks/useLinkId'
+import { useMemeFile } from '../hooks/useMemeFile'
 import { go, joinHref } from '../hooks/useRoute'
 import { useI18n } from '../i18n'
-import { drawMeme, saveMeme } from '../lib/memePicture'
+import { hasContent } from '../lib/layout'
 
 export function MemeEditor({ photoId }: { photoId: string }) {
   const { t } = useI18n()
@@ -37,13 +38,7 @@ function Editor({ photo }: { photo: Card }) {
   const viewer = useViewer().data
   const { meme: draft, setMeme: setDraft } = useDrafts()
   const meme = draft?.photoId === photo.id ? draft.meme : EMPTY_MEME
-  const change = (part: Partial<MemeText>) => setDraft({ photoId: photo.id, meme: { ...meme, ...part } })
-  const hasText = (meme.top + meme.bottom).trim() !== ''
-  const classic = meme.style === 'classic'
-
-  useEffect(() => {
-    void document.fonts?.load('20px Anton')
-  }, [])
+  const file = useMemeFile({ image: photo.image, name: photo.name, meme, photoId: useLinkId(photo) })
 
   const publish = useAction((backend, text: MemeText) => backend.addMeme(photo.id, text), {
     done: t.meme.published,
@@ -52,56 +47,28 @@ function Editor({ photo }: { photo: Card }) {
       go(`/photo/${photo.id}`, { replace: true })
     },
   })
-  const save = useAction(async (_, text: MemeText) =>
-    saveMeme(await drawMeme(photo.image, text, { watermark: true }), photo.name),
-  )
-  const withText = (action: () => void) => () => (hasText ? action() : toast(t.errors.text_required))
+  const ready = () => {
+    if (hasContent(meme)) return true
+    toast(t.errors.text_required)
+    return false
+  }
 
   return (
     <>
-      <Picture card={photo} meme={meme} className="hero" eager />
-      <Segments
-        label={t.meme.style}
-        options={MEME_STYLES}
-        names={t.meme.styles}
-        value={meme.style}
-        onChange={(style) => change({ style })}
-      />
-      <Field
-        id="meme-top"
-        label={classic ? t.meme.top : t.meme.text}
-        value={meme.top}
-        maxLength={60}
-        onChange={(top) => change({ top })}
-      />
-      <Field
-        id="meme-bottom"
-        label={classic ? t.meme.bottom : t.meme.text2}
-        value={meme.bottom}
-        maxLength={60}
-        onChange={(bottom) => change({ bottom })}
-      />
-      <div className="ideas" role="group" aria-label={t.meme.ideas}>
-        {t.meme.ideaList.map(([top, bottom]) => (
-          <button key={top} type="button" onClick={() => change({ top, bottom })}>
-            {top} {bottom}
-          </button>
-        ))}
-      </div>
+      <MemeTools card={photo} meme={meme} onChange={(next) => setDraft({ photoId: photo.id, meme: next })} />
       <button
         type="button"
         className="cta"
         disabled={publish.isPending}
-        onClick={withText(() => {
+        onClick={() => {
+          if (!ready()) return
           if (viewer?.nick) publish.mutate(meme)
           else location.assign(joinHref(`/photo/${photo.id}/meme`))
-        })}
+        }}
       >
         {t.meme.publish}
       </button>
-      <button type="button" className="ghost" disabled={save.isPending} onClick={withText(() => save.mutate(meme))}>
-        {t.meme.save}
-      </button>
+      <ShareButtons {...file} ready={ready} />
     </>
   )
 }

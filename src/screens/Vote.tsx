@@ -95,6 +95,9 @@ export function Vote() {
                     <a className="ghost" href={href('/add')}>
                       {t.vote.toAdd}
                     </a>
+                    <a className="link center" href={href('/meme')}>
+                      {t.quick.title}
+                    </a>
                   </div>
                 )}
                 {cards

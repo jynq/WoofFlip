@@ -1,3 +1,5 @@
+import type { StickerName } from '../lib/stickers'
+
 export type Kind = 'dog' | 'cat' | 'other'
 export type MemeStyle = 'classic' | 'bubble' | 'label'
 export type Status = 'pending' | 'live' | 'hidden'
@@ -8,7 +10,12 @@ export const MEME_STYLES: MemeStyle[] = ['classic', 'bubble', 'label']
 export const REPORT_REASONS = ['stolen', 'person', 'cruelty', 'adult', 'hate', 'other'] as const
 export type ReportReason = (typeof REPORT_REASONS)[number]
 
-export type MemeText = { top: string; bottom: string; style: MemeStyle }
+/** Where the middle of an element sits, in percent of the photo. A size of 1 is the usual one. */
+export type Spot = { x: number; y: number; size: number }
+export type Sticker = Spot & { name: StickerName; turn: number }
+/** Only what was changed by hand. Text without a spot stays where its style puts it. */
+export type MemeLayout = { top?: Spot; bottom?: Spot; stickers?: Sticker[] }
+export type MemeText = { top: string; bottom: string; style: MemeStyle; layout?: MemeLayout }
 
 /** One thing people can vote on: an original photo or a meme made from it. */
 export type Card = {
@@ -129,6 +136,11 @@ export interface Backend {
   unblock(nick: string): Promise<void>
   queue(): Promise<QueueItem[]>
   moderate(target: Target, approve: boolean, reason: string, ban: boolean): Promise<void>
+
+  /** The key that push subscriptions are made for, or null when this server sends none. */
+  pushKey(): Promise<string | null>
+  savePush(subscription: PushSubscriptionJSON, lang: string): Promise<void>
+  removePush(endpoint: string): Promise<void>
 
   /** Resolves to 'confirm' when the e-mail address has to be confirmed first. */
   signUp(form: SignUp): Promise<'done' | 'confirm'>
