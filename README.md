@@ -8,19 +8,19 @@ Swipe animal photos, vote for the best ones and turn them into memes. A React an
 
 ## Features
 
-- A daily deck of 20 cards: right is "Woof!", left is "Meh". Voting needs no account
+- A daily deck of 20 cards: right is "Woof!", left is "Meh". The demo needs no account
 - Meme editor with three styles, movable and resizable text, and stickers
 - Memes from your own photo without an account; the photo never leaves the device
 - Sharing with a link, and the address of the app on every saved picture
-- Optional phone notifications about remixes, once a day at most (full version only)
+- Optional phone notifications about remixes, once a day at most (not running yet)
 - Memes stay attached to the original photo, and its author hears about new ones
 - Deleting a photo lets the owner decide whether its memes go too
-- Reports, blocking, a moderation queue and an optional automatic filter
+- Reports, blocking and a moderation queue
 - Light and dark theme
 
 ## Demo and full version
 
-Without Supabase settings the app runs as a demo: sample photos, and everything you add stays in your browser. With the settings it uses real accounts, votes and uploads.
+Without an account the app is a demo: sample photos, and everything you add stays in your browser. The full version, with real photos and votes, is for invited people. It needs the two Supabase settings from `.env.example`. A build without them is only the demo.
 
 ## Installation
 
@@ -51,14 +51,21 @@ cp .env.example .env    # paste both there
 npm run test:db         # clears the photos in the local database
 ```
 
-## Going live with Supabase
+## Running the full version
 
-1. Create a project, then run `npm run db -- link`, `npm run db -- db push` and `npm run db -- functions deploy`.
-2. In Authentication turn on anonymous sign-ins, set the site URL to the address of the app and add it to the redirect URLs. Configure custom SMTP, because password reset e-mails need it.
-3. Add the repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` on GitHub and run the workflow again.
-4. Create your account in the app, then make it a moderator in the SQL editor: `insert into private.admins select id from public.profiles where nick = 'your-nick';`
-5. Optional filter: `npm run db -- secrets set OPENAI_API_KEY=...`. Without it every new photo waits for a moderator.
-6. Optional phone notifications: run `npx web-push generate-vapid-keys`, then `npm run db -- secrets set VAPID_PUBLIC_KEY=... VAPID_PRIVATE_KEY=... VAPID_SUBJECT=https://woofflip.jyn.com.pl`. Without the keys the app says that notifications are unavailable.
+The backend is a self-hosted Supabase that can serve several apps. The server must already have:
+
+- the `woofflip` schema, exposed in the API
+- the function `private.is_member(app)`, which tells who was invited to which app. `00000000000000_local_base.sql` shows its shape and is for local databases only
+
+Then:
+
+1. Run the remaining files from `supabase/migrations`, in order.
+2. Add the repository variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` on GitHub and run the workflow again.
+3. Send invitations as `https://woofflip.jyn.com.pl/#invite=CODE`, where the code is the `hashed_token` of an invite link. For a forgotten password use `#recovery=CODE`. The app sends no e-mails.
+4. Make yourself a moderator: `insert into woofflip_private.admins select id from woofflip_private.profiles where nick = 'your-nick';` Every new photo waits for a moderator.
+
+Phone notifications are built into the app but stay hidden, because the server does not send them yet.
 
 ## Structure
 
@@ -68,7 +75,6 @@ npm run test:db         # clears the photos in the local database
 | `src/screens`, `src/components` | The interface                                             |
 | `src/i18n`                      | Interface texts, terms and privacy policy per language    |
 | `supabase/migrations`           | Tables and the functions that hold every rule             |
-| `supabase/functions`            | Account deletion, the upload filter and notifications     |
 
 Pushes to `main` are published to GitHub Pages.
 

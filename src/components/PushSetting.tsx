@@ -36,8 +36,8 @@ export function PushSetting() {
     { after: (result) => toast(t.push[result]) },
   )
 
-  if (key.isPending || on.isPending) return null
-  if (!key.data) return <p className="small dim">{backend.demo ? t.push.demo : t.push.unavailable}</p>
+  // Without a key there is nobody to send them.
+  if (!key.data || on.isPending) return null
   if (!pushSupported()) return <p className="small dim">{needsHomeScreen() ? t.push.homeScreen : t.push.unsupported}</p>
   return (
     <fieldset disabled={change.isPending}>

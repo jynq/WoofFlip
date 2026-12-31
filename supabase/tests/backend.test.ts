@@ -13,8 +13,12 @@ const PASSWORD = 'correct horse battery'
 
 const sql = (query: string) => execFileSync('psql', [DB_URL, '-qtAX', '-c', query], { encoding: 'utf8' }).trim()
 const newClient = (key = PUBLISHABLE_KEY) =>
-  createClient(API_URL, key, { auth: { persistSession: false, autoRefreshToken: false } })
+  createClient(API_URL, key, {
+    db: { schema: 'woofflip' },
+    auth: { persistSession: false, autoRefreshToken: false },
+  }) as unknown as SupabaseClient
 const service = newClient(SECRET_KEY)
+const invite = (id: string) => sql(`insert into private.app_members (app, user_id) values ('woofflip', '${id}')`)
 const picture = () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' })
 const uniqueNick = (name: string) => `${name}-${randomUUID().slice(0, 8)}`
 
@@ -25,15 +29,22 @@ function visitor() {
   return { client, app: createSupabaseBackend(API_URL, PUBLISHABLE_KEY, client) }
 }
 
-async function member(name: string): Promise<Person> {
+/** Someone with a sign-in on the server, who may have been invited only to another app. */
+async function stranger() {
   const { client, app } = visitor()
   const email = `${randomUUID()}@example.com`
   const { data, error } = await service.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true })
   if (error) throw error
   await app.signIn(email, PASSWORD)
+  return { app, client, email, id: data.user.id }
+}
+
+async function member(name: string): Promise<Person> {
+  const { app, client, id } = await stranger()
+  invite(id)
   const nick = uniqueNick(name)
   await app.chooseNick(nick, true)
-  return { app, client, nick, id: data.user.id }
+  return { app, client, nick, id }
 }
 
 const dog: Omit<NewPhoto, 'picture'> = {
@@ -55,6 +66,7 @@ async function addPhoto(person: Person, change: Partial<NewPhoto> = {}) {
 let owner: Person
 let author: Person
 let admin: Person
+let reader: Person
 
 async function livePhoto(change: Partial<NewPhoto> = {}) {
   const id = await addPhoto(owner, change)
@@ -68,57 +80,75 @@ async function addMeme(photoId: string, top = 'Monday') {
 const canOpen = async (url: string) => (await fetch(url)).ok
 
 beforeAll(async () => {
-  sql('delete from public.photos')
-  ;[owner, author, admin] = await Promise.all([member('owner'), member('author'), member('admin')])
-  sql(`insert into private.admins values ('${admin.id}')`)
+  sql('delete from woofflip_private.photos')
+  ;[owner, author, admin, reader] = await Promise.all(['owner', 'author', 'admin', 'reader'].map(member))
+  sql(`insert into woofflip_private.admins values ('${admin.id}')`)
 })
 // Keeps the daily limits out of the way of tests that are not about them.
 beforeEach(() => {
-  sql(`update public.photos set created_at = created_at - interval '2 days'`)
+  sql(`update woofflip_private.photos set created_at = created_at - interval '2 days'`)
 })
 afterAll(async () => {
-  await Promise.all([owner, author, admin].map(({ id }) => service.auth.admin.deleteUser(id)))
+  await Promise.all([owner, author, admin, reader].map(({ id }) => service.auth.admin.deleteUser(id)))
 })
 
 describe('accounts', () => {
-  it('turns a guest into a member and keeps the vote', async () => {
-    const id = await livePhoto()
-    const guest = visitor()
-    await guest.app.vote({ type: 'photo', id }, true)
-    const before = (await guest.client.auth.getUser()).data.user
-    expect(before?.is_anonymous).toBe(true)
-    expect(await guest.app.viewer()).toMatchObject({ signedIn: false, nick: null })
-
-    const nick = uniqueNick('guest')
-    const form = { nick, email: `${randomUUID()}@example.com`, password: PASSWORD, adult: true }
-    expect(await guest.app.signUp(form)).toBe('done')
-    expect(await guest.app.viewer()).toMatchObject({ signedIn: true, nick })
-    expect((await guest.client.auth.getUser()).data.user?.id).toBe(before?.id)
-    expect((await guest.app.deck(null)).done).toBe(1)
-    await guest.app.deleteAccount()
-  })
-
-  it('requires the age confirmation and a free nickname', async () => {
+  it('opens an invitation once, then asks for a password, a nickname and the age', async () => {
+    const email = `${randomUUID()}@example.com`
+    const { data } = await service.auth.admin.generateLink({ type: 'invite', email })
+    const id = data.user!.id
+    invite(id)
+    const link = { type: 'invite' as const, code: data.properties!.hashed_token }
     const { app } = visitor()
-    const form = {
-      nick: owner.nick.toUpperCase(),
-      email: `${randomUUID()}@example.com`,
-      password: PASSWORD,
-      adult: true,
-    }
-    await expect(app.signUp(form)).rejects.toMatchObject({ code: 'nick_taken' })
-    await expect(app.signUp({ ...form, nick: uniqueNick('kid'), adult: false })).rejects.toMatchObject({
-      code: 'adult_required',
-    })
+    await app.openLink(link)
+    await expect(app.setPassword('too short')).rejects.toMatchObject({ code: 'weak_password' })
+    await app.setPassword(PASSWORD)
+    expect(await app.viewer()).toMatchObject({ signedIn: true, access: true, nick: null })
+    const meme = { top: 'x', bottom: '', style: 'classic' as const }
+    await expect(app.addMeme(await livePhoto(), meme)).rejects.toMatchObject({ code: 'no_account' })
+
+    const nick = uniqueNick('new')
+    await expect(app.chooseNick(nick, false)).rejects.toMatchObject({ code: 'adult_required' })
+    await expect(app.chooseNick(owner.nick.toUpperCase(), true)).rejects.toMatchObject({ code: 'nick_taken' })
+    await app.chooseNick(nick, true)
+    expect(await app.viewer()).toMatchObject({ nick, admin: false })
+    await visitor().app.signIn(email, PASSWORD)
+    await expect(visitor().app.openLink(link)).rejects.toMatchObject({ code: 'link_invalid' })
+    await service.auth.admin.deleteUser(id)
   })
 
-  it('does not let a guest add content', async () => {
+  it('is closed to people who sign up on their own', async () => {
+    const { client } = visitor()
+    const form = { email: `${randomUUID()}@example.com`, password: PASSWORD }
+    expect((await client.auth.signUp(form)).error?.code).toBe('signup_disabled')
+    expect((await client.auth.signInAnonymously()).error).not.toBeNull()
+  })
+
+  it('gives nothing to a visitor or to an account of another app', async () => {
     const id = await livePhoto()
-    const guest = visitor()
-    await guest.client.auth.signInAnonymously()
-    const meme = { top: 'x', bottom: '', style: 'classic' as const }
-    await expect(guest.app.addMeme(id, meme)).rejects.toMatchObject({ code: 'no_account' })
-    await expect(guest.app.addPhoto({ ...dog, picture: picture() })).rejects.toThrow()
+    const path = sql(`select path from woofflip_private.photos where id = '${id}'`)
+    const other = await stranger()
+    expect(await other.app.viewer()).toMatchObject({ signedIn: true, access: false, nick: null })
+    await expect(other.app.chooseNick(uniqueNick('other'), true)).rejects.toMatchObject({ code: 'no_access' })
+
+    const functions = sql(`select p.proname || ' ' || coalesce((select json_object_agg(name, null)::text
+        from unnest(p.proargnames) name), '{}') from pg_proc p where pronamespace = 'woofflip'::regnamespace`)
+      .split('\n')
+      .map((line) => [line.slice(0, line.indexOf(' ')), JSON.parse(line.slice(line.indexOf(' ')))] as const)
+      .filter(([name]) => name !== 'get_viewer')
+    expect(functions.length).toBeGreaterThan(20)
+    for (const [name, args] of functions) {
+      expect((await other.client.rpc(name, args)).error?.message, name).toBe('no_access')
+      expect((await visitor().client.rpc(name, args)).error, name).not.toBeNull()
+    }
+    for (const { client } of [other, visitor()]) {
+      const bucket = client.storage.from('woofflip')
+      expect((await bucket.createSignedUrl(path, 60)).error).not.toBeNull()
+      expect((await bucket.list('originals')).data ?? []).toEqual([])
+      const file = `originals/${randomUUID()}.jpg`
+      expect((await bucket.upload(file, picture(), { contentType: 'image/jpeg' })).error).not.toBeNull()
+    }
+    await service.auth.admin.deleteUser(other.id)
   })
 })
 
@@ -128,10 +158,10 @@ describe('photos', () => {
     const mine = (await owner.app.mine()).photos[0]
     expect(mine).toMatchObject({ status: 'pending', petWet: true, breed: 'beagle' })
     expect(await canOpen(mine.image)).toBe(true)
-    await expect(visitor().app.photo(id)).rejects.toMatchObject({ code: 'not_found' })
+    await expect(reader.app.photo(id)).rejects.toMatchObject({ code: 'not_found' })
 
     await admin.app.moderate({ type: 'photo', id }, true, '', false)
-    const { photo } = await visitor().app.photo(id)
+    const { photo } = await reader.app.photo(id)
     expect(photo).toMatchObject({ status: 'live', author: owner.nick, mine: false, petWet: false })
     expect(await canOpen(photo.image)).toBe(true)
     expect((await owner.app.mine()).notices[0]).toMatchObject({ kind: 'photo_approved', name: 'Burek' })
@@ -150,16 +180,16 @@ describe('photos', () => {
 
   it('keeps tables and other people’s files out of reach', async () => {
     const id = await livePhoto()
-    for (const table of ['photos', 'votes', 'profiles', 'reports', 'push_subscriptions']) {
-      expect((await author.client.from(table).select()).error).not.toBeNull()
+    for (const table of ['photos', 'votes', 'profiles', 'reports', 'trash']) {
+      for (const schema of ['woofflip', 'woofflip_private']) {
+        expect((await author.client.schema(schema).from(table).select()).error).not.toBeNull()
+      }
     }
-    const path = sql(`select path from public.photos where id = '${id}'`)
-    await author.client.storage.from('photos').remove([path])
+    const path = sql(`select path from woofflip_private.photos where id = '${id}'`)
+    await author.client.storage.from('woofflip').remove([path])
     expect(await canOpen((await owner.app.photo(id)).photo.image)).toBe(true)
     await expect(author.app.deletePhoto(id, null)).rejects.toMatchObject({ code: 'not_found' })
-    for (const call of ['record_review', 'account_files', 'review_subject', 'claim_push', 'drop_push']) {
-      expect((await author.client.rpc(call, {})).error).not.toBeNull()
-    }
+    await expect(author.client.rpc('get_trash')).resolves.toMatchObject({ error: { message: 'not_allowed' } })
     await expect(author.app.queue()).rejects.toMatchObject({ code: 'not_allowed' })
   })
 })
@@ -176,7 +206,7 @@ describe('voting', () => {
     expect(photo.likes).toBe(1)
     expect(JSON.stringify(photo)).not.toContain('liked')
     expect((await author.app.deck(null)).cards.map((c) => c.id)).not.toContain(id)
-    expect((await visitor().app.ranking()).map((c) => c.id)).toContain(id)
+    expect((await reader.app.ranking()).map((c) => c.id)).toContain(id)
 
     await author.app.undoVote(target)
     expect((await owner.app.photo(id)).photo.likes).toBe(0)
@@ -186,15 +216,15 @@ describe('voting', () => {
   it('stops at 20 votes a day', async () => {
     const id = await livePhoto()
     const voter = await member('voter')
-    sql(`insert into public.photos (owner, path, name, kind, terms_version, status)
+    sql(`insert into woofflip_private.photos (owner, path, name, kind, terms_version, status)
       select '${owner.id}', 'originals/' || gen_random_uuid(), 'Fill', 'cat', 'test', 'live' from generate_series(1, 25)`)
     const deck = await voter.app.deck('cat')
     expect(deck.cards).toHaveLength(20)
     for (const card of deck.cards) await voter.app.vote(card, true)
     await expect(voter.app.vote({ type: 'photo', id }, true)).rejects.toMatchObject({ code: 'limit_reached' })
     expect(await voter.app.deck(null)).toMatchObject({ cards: [], done: 20 })
-    sql(`delete from public.photos where name = 'Fill'`)
-    await voter.app.deleteAccount()
+    sql(`delete from woofflip_private.photos where name = 'Fill'`)
+    await voter.app.deleteData()
   })
 })
 
@@ -227,9 +257,9 @@ describe('memes', () => {
     expect(await canOpen(image)).toBe(false)
 
     // The new file waits for a moderator first.
-    expect((await visitor().app.photo(id)).memes).toHaveLength(0)
+    expect((await reader.app.photo(id)).memes).toHaveLength(0)
     await admin.app.moderate({ type: 'meme', id: meme }, true, '', false)
-    const { photo, memes } = await visitor().app.photo(id)
+    const { photo, memes } = await reader.app.photo(id)
     expect(photo).toMatchObject({ sourceDeleted: true, author: null, image: '', petWet: false, breed: null })
     expect(memes.map((m) => m.id)).toEqual([meme])
     expect(memes.map((m) => m.id)).not.toContain(late)
@@ -238,14 +268,14 @@ describe('memes', () => {
 
     expect((await owner.app.mine()).kept.map((p) => p.id)).toContain(id)
     await owner.app.deleteKeptMemes(id)
-    await expect(visitor().app.photo(id)).rejects.toMatchObject({ code: 'not_found' })
+    await expect(reader.app.photo(id)).rejects.toMatchObject({ code: 'not_found' })
   })
 
   it('cannot be kept with a file someone else uploaded', async () => {
     const id = await livePhoto()
     const meme = await addMeme(id)
     const foreign = `kept/${randomUUID()}.jpg`
-    await author.client.storage.from('photos').upload(foreign, picture(), { contentType: 'image/jpeg' })
+    await author.client.storage.from('woofflip').upload(foreign, picture(), { contentType: 'image/jpeg' })
     const { error } = await owner.client.rpc('delete_photo', { p_id: id, p_keep: [{ id: meme, path: foreign }] })
     expect(error?.message).toBe('not_allowed')
   })
@@ -256,15 +286,15 @@ describe('safety', () => {
     const id = await livePhoto()
     const target = { type: 'photo' as const, id }
     await author.app.report(target, 'stolen', 'Mine!')
-    await expect(visitor().app.photo(id)).rejects.toMatchObject({ code: 'not_found' })
+    await expect(reader.app.photo(id)).rejects.toMatchObject({ code: 'not_found' })
     const item = (await admin.app.queue()).find((q) => q.id === id)
     expect(item?.reports).toEqual([{ reason: 'stolen', note: 'Mine!' }])
 
     await admin.app.moderate(target, true, '', false)
     const other = await member('other')
     await other.app.report(target, 'other', '')
-    expect((await visitor().app.photo(id)).photo.status).toBe('live')
-    await other.app.deleteAccount()
+    expect((await reader.app.photo(id)).photo.status).toBe('live')
+    await other.app.deleteData()
   })
 
   it('removes a photo with its memes, gives the reason and can ban', async () => {
@@ -278,28 +308,7 @@ describe('safety', () => {
     expect((await thief.app.mine()).notices[0]).toMatchObject({ kind: 'photo_removed', reason: 'stolen photo' })
     expect((await author.app.mine()).notices[0]).toMatchObject({ kind: 'meme_removed', reason: 'stolen photo' })
     await expect(addPhoto(thief)).rejects.toThrow()
-    await thief.app.deleteAccount()
-  })
-
-  it('lets the automatic filter approve only clean photos without people', async () => {
-    const review = async (target: string, id: string, flags: string[]) => {
-      const { error } = await service.rpc('record_review', { p_target: target, p_id: id, p_flags: flags })
-      expect(error).toBeNull()
-    }
-    const [flagged, people, clean] = [
-      await addPhoto(owner),
-      await addPhoto(owner, { hasPeople: true }),
-      await addPhoto(owner),
-    ]
-    await review('photo', flagged, ['violence'])
-    await review('photo', people, [])
-    await review('photo', clean, [])
-    const status = async (id: string) => (await owner.app.photo(id)).photo.status
-    expect(await Promise.all([flagged, people, clean].map(status))).toEqual(['pending', 'pending', 'live'])
-    const meme = await addMeme(clean)
-    await review('meme', meme, ['hate'])
-    expect((await visitor().app.photo(clean)).memes).toHaveLength(0)
-    expect((await admin.app.queue()).find((q) => q.id === meme)?.flags).toEqual(['hate'])
+    await thief.app.deleteData()
   })
 
   it('hides everything from a blocked person', async () => {
@@ -310,7 +319,7 @@ describe('safety', () => {
     expect((await viewer.app.deck(null)).cards.filter((c) => c.author === owner.nick)).toEqual([])
     await viewer.app.unblock(owner.nick)
     expect((await viewer.app.deck(null)).cards.map((c) => c.id)).toContain(id)
-    await viewer.app.deleteAccount()
+    await viewer.app.deleteData()
   })
 })
 
@@ -322,7 +331,7 @@ describe('meme layout', () => {
     const layout = { top: { x: 30, y: 70.5, size: 1.5 }, stickers: [crown] }
     await author.app.addMeme(id, { top: 'Hi', bottom: '', style: 'classic', layout })
     await author.app.addMeme(id, { top: '', bottom: '', style: 'classic', layout: { stickers: [crown] } })
-    const { memes } = await visitor().app.photo(id)
+    const { memes } = await reader.app.photo(id)
     expect(memes.map((m) => m.meme?.layout)).toEqual([layout, { stickers: [crown] }])
     const empty = { top: ' ', bottom: '', style: 'classic' as const }
     await expect(author.app.addMeme(id, empty)).rejects.toMatchObject({ code: 'text_required' })
@@ -348,62 +357,7 @@ describe('meme layout', () => {
   })
 })
 
-describe('phone notifications', () => {
-  const device = (endpoint = `https://fcm.googleapis.com/fcm/send/${randomUUID()}`) => ({
-    endpoint,
-    keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
-  })
-  const claim = async (meme: string, by = author) =>
-    (await service.rpc('claim_push', { p_meme: meme, p_user: by.id }).throwOnError()).data
-
-  it('goes out once a day, only to people who asked for it', async () => {
-    const id = await livePhoto()
-    expect(await claim(await addMeme(id))).toBeNull()
-
-    const phone = device()
-    await owner.app.savePush(phone, 'pl')
-    const meme = await addMeme(id)
-    expect(await claim(meme, admin)).toBeNull()
-    expect(await claim(meme)).toMatchObject({
-      photo: id,
-      name: 'Burek',
-      kind: 'dog',
-      nick: author.nick,
-      devices: [{ endpoint: phone.endpoint, lang: 'pl' }],
-    })
-    expect(await claim(await addMeme(id, 'Again'))).toBeNull()
-
-    sql(`update public.profiles set last_push_at = now() - interval '25 hours' where id = '${owner.id}'`)
-    await owner.app.removePush(phone.endpoint)
-    expect(await claim(await addMeme(id, 'Off'))).toBeNull()
-  })
-
-  it('stays silent about blocked people and own memes', async () => {
-    const id = await livePhoto()
-    await owner.app.savePush(device(), 'en')
-    sql(`update public.profiles set last_push_at = null where id = '${owner.id}'`)
-    await owner.app.addMeme(id, { top: 'Me', bottom: '', style: 'classic' })
-    expect(await claim((await owner.app.mine()).memes[0].id, owner)).toBeNull()
-    const meme = await addMeme(id)
-    await owner.app.blockAuthor({ type: 'meme', id: meme })
-    expect(await claim(meme)).toBeNull()
-    await owner.app.unblock(author.nick)
-    expect(await claim(meme)).not.toBeNull()
-  })
-
-  it('accepts only known push services and moves a device to its new owner', async () => {
-    await expect(owner.app.savePush(device('https://example.com/fcm.googleapis.com/'), 'pl')).rejects.toThrow()
-    await expect(owner.app.savePush(device('http://127.0.0.1/'), 'pl')).rejects.toThrow()
-    const shared = device()
-    await owner.app.savePush(shared, 'pl')
-    await author.app.savePush(shared, 'pl')
-    await owner.app.removePush(shared.endpoint)
-    const holder = `select user_id from public.push_subscriptions where endpoint = '${shared.endpoint}'`
-    expect(sql(holder)).toBe(author.id)
-  })
-})
-
-describe('deleting an account', () => {
+describe('deleting the data', () => {
   it('removes the files but leaves the memes the owner kept', async () => {
     const leaver = await member('leaver')
     const kept = await addPhoto(leaver)
@@ -412,13 +366,45 @@ describe('deleting an account', () => {
     const meme = await addMeme(kept)
     await leaver.app.deletePhoto(kept, [{ id: meme, picture: picture() }])
     await admin.app.moderate({ type: 'meme', id: meme }, true, '', false)
-    const { image } = (await visitor().app.photo(plain)).photo
+    const { image } = (await reader.app.photo(plain)).photo
 
-    await leaver.app.deleteAccount()
+    await leaver.app.deleteData()
     expect(await canOpen(image)).toBe(false)
-    await expect(visitor().app.photo(plain)).rejects.toMatchObject({ code: 'not_found' })
-    const left = (await visitor().app.photo(kept)).memes
+    await expect(reader.app.photo(plain)).rejects.toMatchObject({ code: 'not_found' })
+    const left = (await reader.app.photo(kept)).memes
     expect(left.map((m) => m.id)).toEqual([meme])
     expect(await canOpen(left[0].image)).toBe(true)
+  })
+
+  it('keeps the sign-in, and a blocked person cannot start again', async () => {
+    const guest = await member('guest')
+    const added = await addPhoto(guest)
+    await guest.app.deleteData()
+    expect((await service.auth.admin.getUserById(guest.id)).data.user?.id).toBe(guest.id)
+    expect(sql(`select count(*) from woofflip_private.photos where id = '${added}'`)).toBe('0')
+    expect(await guest.app.viewer()).toMatchObject({ access: true, nick: null })
+
+    await guest.app.chooseNick(guest.nick, true)
+    sql(`update woofflip_private.profiles set banned_at = now() where id = '${guest.id}'`)
+    await guest.app.deleteData()
+    expect(await guest.app.viewer()).toMatchObject({ access: false, nick: null })
+    await service.auth.admin.deleteUser(guest.id)
+  })
+
+  it('leaves no files behind, even of memes whose picture someone else uploaded', async () => {
+    const id = await livePhoto()
+    const [meme, second] = [await addMeme(id, 'One'), await addMeme(id, 'Two')]
+    await owner.app.deletePhoto(
+      id,
+      [meme, second].map((m) => ({ id: m, picture: picture() })),
+    )
+    const files = `select count(*) from storage.objects o join woofflip_private.trash t on t.path = o.name`
+    await author.app.deleteMeme(meme)
+    expect(sql(files)).toBe('0')
+    // As if the connection broke before the file was removed.
+    await author.client.rpc('delete_meme', { p_id: second })
+    expect(sql(files)).toBe('1')
+    await admin.app.queue()
+    expect(sql(files)).toBe('0')
   })
 })

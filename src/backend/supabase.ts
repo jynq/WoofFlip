@@ -1,5 +1,6 @@
 import { createClient, isAuthError, type SupabaseClient } from '@supabase/supabase-js'
 import { TERMS_VERSION } from '../lib/legal'
+import { SESSION_KEY } from './session.ts'
 import {
   AppError,
   ERROR_CODES,
@@ -9,18 +10,18 @@ import {
   type Mine,
   type PhotoDetails,
   type QueueItem,
+  type Viewer,
 } from './types'
 
-const BUCKET = 'photos'
-const URL_TTL_SECONDS = 60 * 60 * 6
+const SCHEMA = 'woofflip'
+const BUCKET = 'woofflip'
+// Longer than a deck stays on screen without being loaded again, with the reuse below counted in.
+const URL_TTL_SECONDS = 60 * 60
 
 const AUTH_CODES: Record<string, ErrorCode> = {
-  email_address_invalid: 'email_invalid',
-  email_exists: 'email_taken',
   invalid_credentials: 'invalid_credentials',
-  over_email_send_rate_limit: 'too_many_requests',
+  otp_expired: 'link_invalid',
   over_request_rate_limit: 'too_many_requests',
-  user_already_exists: 'email_taken',
   weak_password: 'weak_password',
 }
 
@@ -48,7 +49,10 @@ async function unwrap<R extends Result>(request: PromiseLike<R>) {
 export function createSupabaseBackend(
   url: string,
   key: string,
-  client: SupabaseClient = createClient(url, key, { auth: { flowType: 'pkce' } }),
+  client: SupabaseClient = createClient(url, key, {
+    db: { schema: SCHEMA },
+    auth: { storageKey: SESSION_KEY, detectSessionInUrl: false },
+  }) as unknown as SupabaseClient,
 ): Backend {
   const call = async <T>(name: string, args?: object): Promise<T> => unwrap(client.rpc(name, args))
 
@@ -68,7 +72,7 @@ export function createSupabaseBackend(
     return cards.map(({ path, ...card }) => ({ ...card, image: (path && links.get(path)?.url) || '' }))
   }
 
-  /** A failed clean-up only leaves a file nobody else can open, so it must not undo a finished delete. */
+  /** A failed clean-up must not undo a finished delete. The file waits for the next visit of a moderator. */
   async function removeFiles(paths: string[]) {
     if (!paths.length) return
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -85,15 +89,8 @@ export function createSupabaseBackend(
     return path
   }
 
-  const review = async (target: 'photo' | 'meme', id: string) => {
-    const { data } = await client.functions.invoke<{ reviewed: boolean }>('review-upload', { body: { target, id } })
-    return data?.reviewed ?? false
-  }
-
-  /** Voting and reporting need no account, only a session that tells one visitor from another. */
-  async function ensureSession() {
-    const { data } = await client.auth.getSession()
-    if (!data.session) await unwrap(client.auth.signInAnonymously())
+  const notYet = async (): Promise<never> => {
+    throw new AppError('not_allowed')
   }
 
   return {
@@ -101,19 +98,15 @@ export function createSupabaseBackend(
 
     async viewer() {
       const { data } = await client.auth.getSession()
-      const user = data.session?.user
-      const { nick, admin, unread } = await call<{ nick: string | null; admin: boolean; unread: number }>('get_viewer')
-      return { signedIn: Boolean(user && !user.is_anonymous), nick, admin, unread }
+      if (!data.session) return { signedIn: false, access: false, nick: null, admin: false, unread: 0 }
+      return { signedIn: true, ...(await call<Omit<Viewer, 'signedIn'>>('get_viewer')) }
     },
 
     async deck(kind) {
       const deck = await call<{ cards: RawCard[]; done: number; size: number }>('get_deck', { p_kind: kind })
       return { ...deck, cards: await withImages(deck.cards) }
     },
-    async vote({ type, id }, liked) {
-      await ensureSession()
-      await call('cast_vote', { p_target: type, p_id: id, p_liked: liked })
-    },
+    vote: ({ type, id }, liked) => call('cast_vote', { p_target: type, p_id: id, p_liked: liked }),
     undoVote: ({ type, id }) => call('undo_vote', { p_target: type, p_id: id }),
     ranking: async () => withImages(await call<RawCard[]>('get_ranking')),
     async photo(id) {
@@ -133,7 +126,7 @@ export function createSupabaseBackend(
     async addPhoto(photo) {
       const path = await upload('originals', photo.picture)
       try {
-        const id = await call<string>('add_photo', {
+        await call('add_photo', {
           p_path: path,
           p_name: photo.name,
           p_description: photo.description,
@@ -145,8 +138,7 @@ export function createSupabaseBackend(
           p_pet_wet: photo.petWet,
           p_terms: TERMS_VERSION,
         })
-        if (!(await review('photo', id))) return 'pending'
-        return (await call<{ photo: RawCard }>('get_photo', { p_id: id })).photo.status
+        return 'pending'
       } catch (error) {
         const { code } = toAppError(error)
         // Without an answer from the server the row may exist, so the file has to stay.
@@ -155,16 +147,13 @@ export function createSupabaseBackend(
       }
     },
     async addMeme(photoId, { top, bottom, style, layout = {} }) {
-      const id = await call<string>('add_meme', {
+      await call('add_meme', {
         p_photo: photoId,
         p_top: top,
         p_bottom: bottom,
         p_style: style,
         p_layout: layout,
       })
-      await review('meme', id)
-      // The meme is published either way, so nobody has to wait for the notification.
-      void client.functions.invoke('push', { body: { meme: id } })
     },
     setRemixable: (id, on) => call('set_remixable', { p_id: id, p_on: on }),
     withdrawPetWet: (id) => call('withdraw_pet_wet', { p_id: id }),
@@ -176,16 +165,15 @@ export function createSupabaseBackend(
     deleteKeptMemes: async (id) => removeFiles(await call<string[]>('delete_kept_memes', { p_id: id })),
     deleteMeme: async (id) => removeFiles(await call<string[]>('delete_meme', { p_id: id })),
 
-    async report({ type, id }, reason, note) {
-      await ensureSession()
-      await call('report_content', { p_target: type, p_id: id, p_reason: reason, p_note: note })
-    },
-    async blockAuthor({ type, id }) {
-      await ensureSession()
-      await call('block_author', { p_target: type, p_id: id })
-    },
+    report: ({ type, id }, reason, note) =>
+      call('report_content', { p_target: type, p_id: id, p_reason: reason, p_note: note }),
+    blockAuthor: ({ type, id }) => call('block_author', { p_target: type, p_id: id }),
     unblock: (nick) => call('unblock', { p_nick: nick }),
-    queue: async () => (await withImages(await call<(RawCard & QueueItem)[]>('get_queue'))) as QueueItem[],
+    async queue() {
+      const items = await call<(RawCard & QueueItem)[]>('get_queue')
+      await removeFiles(await call<string[]>('get_trash'))
+      return (await withImages(items)) as QueueItem[]
+    },
     moderate: async ({ type, id }, approve, reason, ban) =>
       removeFiles(
         await call<string[]>('moderate', {
@@ -197,29 +185,11 @@ export function createSupabaseBackend(
         }),
       ),
 
-    async pushKey() {
-      const { data } = await client.functions.invoke<{ key: string | null }>('push', { method: 'GET' })
-      return data?.key ?? null
-    },
-    savePush: ({ endpoint, keys }, lang) =>
-      call('save_push', { p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth, p_lang: lang }),
-    removePush: (endpoint) => call('remove_push', { p_endpoint: endpoint }),
+    // This server does not send phone notifications yet.
+    pushKey: async () => null,
+    savePush: notYet,
+    removePush: async () => {},
 
-    async signUp({ nick, email, password, adult }) {
-      if (!(await call<boolean>('nick_available', { p_nick: nick }))) throw new AppError('nick_taken')
-      const { data } = await client.auth.getSession()
-      if (data.session?.user.is_anonymous) {
-        // Turns the guest into a full account, so earlier votes stay with it.
-        const { user } = await unwrap(client.auth.updateUser({ email, password }))
-        if (user?.is_anonymous !== false) return 'confirm'
-        await unwrap(client.auth.refreshSession())
-      } else {
-        const { session } = await unwrap(client.auth.signUp({ email, password }))
-        if (!session) return 'confirm'
-      }
-      await call('create_profile', { p_nick: nick, p_adult: adult, p_terms: TERMS_VERSION })
-      return 'done'
-    },
     chooseNick: (nick, adult) => call('create_profile', { p_nick: nick, p_adult: adult, p_terms: TERMS_VERSION }),
     async signIn(email, password) {
       await unwrap(client.auth.signInWithPassword({ email, password }))
@@ -227,23 +197,17 @@ export function createSupabaseBackend(
     async signOut() {
       await client.auth.signOut({ scope: 'local' })
     },
-    async sendPasswordReset(email) {
-      const redirectTo = `${location.origin}${location.pathname}`
-      await unwrap(client.auth.resetPasswordForEmail(email, { redirectTo }))
+    async openLink({ type, code }) {
+      await unwrap(client.auth.verifyOtp({ token_hash: code, type }))
     },
     async setPassword(password) {
       await unwrap(client.auth.updateUser({ password }))
     },
-    onPasswordRecovery(callback) {
-      const { data } = client.auth.onAuthStateChange((event) => {
-        if (event === 'PASSWORD_RECOVERY') callback()
+    onSignedOut(callback) {
+      client.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') callback()
       })
-      return () => data.subscription.unsubscribe()
     },
-    async deleteAccount() {
-      const { error } = await client.functions.invoke('delete-account', { method: 'POST' })
-      if (error) throw new AppError('delete_failed', { cause: error })
-      await client.auth.signOut({ scope: 'local' })
-    },
+    deleteData: async () => removeFiles(await call<string[]>('delete_my_data')),
   }
 }

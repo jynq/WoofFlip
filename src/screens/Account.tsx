@@ -1,113 +1,39 @@
-import { useState } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useBackend } from '../backend'
+import { hasServer, useBackend } from '../backend'
 import type { Backend } from '../backend/types'
 import { Check, Field } from '../components/fields'
 import { Screen } from '../components/Shell'
-import { useAction, useViewer } from '../hooks/queries'
-import { go, href } from '../hooks/useRoute'
+import { useAction } from '../hooks/queries'
+import { go, href, signInHref } from '../hooks/useRoute'
 import { useI18n } from '../i18n'
-import type { ReactNode } from 'react'
+import type { LinkCode } from '../lib/linkCode'
 
-type Mode = 'join' | 'signIn' | 'forgot' | 'confirm'
+/** The next screen may be for members only, so it has to know about the new account from the start. */
+function useRefreshViewer() {
+  const queries = useQueryClient()
+  return async (backend: Backend) => queries.setQueryData(['viewer'], await backend.viewer())
+}
 
+/** Picks a nickname: the whole account in the demo, and the last step after an invitation. */
 export function Account({ next }: { next: string }) {
   const { t } = useI18n()
   const { demo } = useBackend()
-  const viewer = useViewer().data
-  const [mode, setMode] = useState<Mode>('join')
+  const refreshViewer = useRefreshViewer()
   const [nick, setNick] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
   const [adult, setAdult] = useState(false)
-  // Someone can have a sign-in but no nickname yet, for example after confirming their e-mail.
-  const needsNick = Boolean(viewer?.signedIn && !viewer.nick)
-  const done = () => go(next, { replace: true })
-  // The next screen may be for members only, so it has to know about the new account from the start.
-  const queries = useQueryClient()
-  const refreshViewer = async (backend: Backend) => {
-    const fresh = await backend.viewer()
-    queries.setQueryData(['viewer'], fresh)
-    return fresh
-  }
-
   const join = useAction(
     async (backend) => {
-      let result: 'done' | 'confirm' = 'done'
-      if (needsNick) await backend.chooseNick(nick.trim(), adult)
-      else result = await backend.signUp({ nick: nick.trim(), email: email.trim(), password, adult })
+      await backend.chooseNick(nick.trim(), adult)
       await refreshViewer(backend)
-      return result
     },
-    { after: (result) => (result === 'confirm' ? setMode('confirm') : done()) },
-  )
-  const signIn = useAction(
-    async (backend) => {
-      await backend.signIn(email.trim(), password)
-      return refreshViewer(backend)
-    },
-    { after: ({ nick: known }) => (known ? done() : setMode('join')) },
-  )
-  const forgot = useAction((backend) => backend.sendPasswordReset(email.trim()), {
-    done: t.account.linkSent,
-    after: () => setMode('signIn'),
-  })
-
-  const emailField = (
-    <Field
-      id="email"
-      type="email"
-      label={t.account.email}
-      value={email}
-      onChange={setEmail}
-      autoComplete="username"
-      required
-    />
+    { after: () => go(next, { replace: true }) },
   )
 
-  if (mode === 'signIn' && !needsNick) {
-    return (
-      <Screen title={t.account.signInTitle} back="/">
-        <Form onSubmit={() => signIn.mutate()} submit={t.account.signIn} busy={signIn.isPending}>
-          {emailField}
-          <PasswordField value={password} onChange={setPassword} />
-        </Form>
-        <button type="button" className="link" onClick={() => setMode('forgot')}>
-          {t.account.forgot}
-        </button>
-        <button type="button" className="link" onClick={() => setMode('join')}>
-          {t.account.noAccount}
-        </button>
-      </Screen>
-    )
-  }
-  if (mode === 'forgot') {
-    return (
-      <Screen title={t.account.forgotTitle} back="/">
-        <p>{t.account.forgotText}</p>
-        <Form onSubmit={() => forgot.mutate()} submit={t.account.sendLink} busy={forgot.isPending}>
-          {emailField}
-        </Form>
-        <button type="button" className="link" onClick={() => setMode('signIn')}>
-          {t.ui.back}
-        </button>
-      </Screen>
-    )
-  }
-  if (mode === 'confirm') {
-    return (
-      <Screen title={t.account.confirmTitle} back="/">
-        <p>{t.account.confirmText}</p>
-        <button type="button" className="cta" onClick={() => setMode('signIn')}>
-          {t.account.signIn}
-        </button>
-      </Screen>
-    )
-  }
   return (
-    <Screen title={needsNick ? t.account.chooseNickTitle : t.account.joinTitle} back="/">
-      <p>{demo ? t.account.demoText : needsNick ? t.account.chooseNickText : t.account.joinText}</p>
-      {next === '/add' && (
+    <Screen title={demo ? t.account.joinTitle : t.account.chooseNickTitle} back={demo ? '/' : undefined}>
+      <p>{demo ? t.account.demoText : t.account.chooseNickText}</p>
+      {demo && next === '/add' && (
         <a className="ghost" href={href('/meme')}>
           {t.quick.noAccount}
         </a>
@@ -126,12 +52,6 @@ export function Account({ next }: { next: string }) {
           spellCheck={false}
           required
         />
-        {!demo && !needsNick && (
-          <>
-            {emailField}
-            <PasswordField value={password} onChange={setPassword} isNew />
-          </>
-        )}
         <div className="panel">
           <Check checked={adult} onChange={setAdult} required>
             {t.account.adult}
@@ -143,28 +63,93 @@ export function Account({ next }: { next: string }) {
           <a href={href('/privacy')}>{t.legal.privacy}</a>
         </p>
       </Form>
-      {!demo && !needsNick && (
-        <button type="button" className="link" onClick={() => setMode('signIn')}>
+      {demo && hasServer() && (
+        <a className="link" href={signInHref()}>
           {t.account.haveAccount}
-        </button>
+        </a>
       )}
+      {!demo && <SignOut />}
     </Screen>
   )
 }
 
-export function NewPassword() {
+export function SignIn({ next }: { next: string }) {
   const { t } = useI18n()
+  const refreshViewer = useRefreshViewer()
+  const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const save = useAction((backend) => backend.setPassword(password), {
-    done: t.account.passwordSaved,
-    after: () => go('/me', { replace: true }),
-  })
+  const signIn = useAction(
+    async (backend) => {
+      await backend.signIn(email.trim(), password)
+      await refreshViewer(backend)
+    },
+    { after: () => go(next, { replace: true }) },
+  )
   return (
-    <Screen title={t.account.newPasswordTitle} back="/">
+    <Screen title={t.account.signInTitle} back="/">
+      <p>{t.account.signInText}</p>
+      <Form onSubmit={() => signIn.mutate()} submit={t.account.signIn} busy={signIn.isPending}>
+        <Field
+          id="email"
+          type="email"
+          label={t.account.email}
+          value={email}
+          onChange={setEmail}
+          autoComplete="username"
+          required
+        />
+        <PasswordField value={password} onChange={setPassword} />
+      </Form>
+      <p className="small">{t.account.forgot}</p>
+    </Screen>
+  )
+}
+
+/** Opens from a one-time link. The code is used only on submit, so a link preview cannot use it up. */
+export function LinkPassword({ link, onDone }: { link: LinkCode; onDone: () => void }) {
+  const { t } = useI18n()
+  const refreshViewer = useRefreshViewer()
+  const [password, setPassword] = useState('')
+  const opened = useRef(false)
+  const invited = link.type === 'invite'
+  const save = useAction(
+    async (backend) => {
+      // When only the password was refused, the code is already used and the session is there.
+      if (!opened.current) await backend.openLink(link)
+      opened.current = true
+      await backend.setPassword(password)
+      await refreshViewer(backend)
+    },
+    { done: invited ? undefined : t.account.passwordSaved, after: onDone },
+  )
+  return (
+    <Screen title={invited ? t.account.inviteTitle : t.account.newPasswordTitle}>
+      {invited && <p>{t.account.inviteText}</p>}
       <Form onSubmit={() => save.mutate()} submit={t.account.savePassword} busy={save.isPending}>
         <PasswordField value={password} onChange={setPassword} isNew />
       </Form>
     </Screen>
+  )
+}
+
+/** For someone who can sign in to another app on the server, but was not invited here. */
+export function NoAccess() {
+  const { t } = useI18n()
+  return (
+    <Screen title={t.account.noAccessTitle}>
+      <p>{t.errors.no_access}</p>
+      <SignOut />
+    </Screen>
+  )
+}
+
+function SignOut() {
+  const { t } = useI18n()
+  const signOut = useAction((backend) => backend.signOut())
+  return (
+    <button type="button" className="link" disabled={signOut.isPending} onClick={() => signOut.mutate()}>
+      {t.account.signOut}
+    </button>
   )
 }
 
@@ -208,7 +193,7 @@ function PasswordField({
         value={value}
         onChange={onChange}
         autoComplete={isNew ? 'new-password' : 'current-password'}
-        minLength={isNew ? 8 : undefined}
+        minLength={isNew ? 10 : undefined}
         required
       />
       <Check checked={shown} onChange={setShown}>
