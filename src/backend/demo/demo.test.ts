@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Backend, NewPhoto } from '../types'
 import { createDemoBackend } from './demo'
 
@@ -21,6 +21,10 @@ describe('demo backend', () => {
     app = createDemoBackend(() => 'en')
   })
 
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('deals 20 cards a day and remembers votes', async () => {
     const { cards } = await app.deck(null)
     expect(cards).toHaveLength(20)
@@ -28,6 +32,18 @@ describe('demo backend', () => {
     expect(await app.deck(null)).toEqual({ cards: [], done: 20, size: 20 })
     await app.undoVote(cards[0])
     expect((await app.deck(null)).done).toBe(19)
+  })
+
+  it('deals a different deck the next day', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    const ids = async (day: number) => {
+      vi.setSystemTime(new Date(2027, 0, day, 12))
+      return (await app.deck(null)).cards.map((c) => c.id)
+    }
+    for (let day = 1; day < 9; day++) {
+      const today = await ids(day)
+      expect((await ids(day + 1)).filter((id) => today.includes(id)).length).toBeLessThan(12)
+    }
   })
 
   it('survives a reload', async () => {

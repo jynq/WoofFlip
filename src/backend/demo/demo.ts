@@ -13,7 +13,10 @@ const today = () => new Date().toLocaleDateString('sv')
 function shuffleKey(text: string) {
   let hash = 2166136261
   for (const char of text) hash = Math.imul(hash ^ char.codePointAt(0)!, 16777619)
-  return (hash ^ (hash >>> 13)) >>> 0
+  // Without this mixing, days that differ by one digit get almost the same order.
+  hash = Math.imul(hash ^ (hash >>> 16), 0x85ebca6b)
+  hash = Math.imul(hash ^ (hash >>> 13), 0xc2b2ae35)
+  return (hash ^ (hash >>> 16)) >>> 0
 }
 
 export function createDemoBackend(getLang: () => Lang): Backend {
@@ -141,7 +144,7 @@ export function createDemoBackend(getLang: () => Lang): Backend {
       const done = Object.values(state.votes).filter((v) => v.day === day).length
       const cards = allCards(state)
         .filter((c) => !c.mine && (!kind || c.kind === kind) && !isHidden(state, c) && state.votes[key(c)]?.day !== day)
-        .sort((a, b) => shuffleKey(key(a) + day) - shuffleKey(key(b) + day))
+        .sort((a, b) => shuffleKey(day + key(a)) - shuffleKey(day + key(b)))
         .slice(0, Math.max(0, DECK_SIZE - done))
       return { cards, done, size: DECK_SIZE }
     },
