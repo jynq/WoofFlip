@@ -406,5 +406,8 @@ describe('deleting the data', () => {
     expect(sql(files)).toBe('1')
     await admin.app.queue()
     expect(sql(files)).toBe('0')
+    // The next visit also forgets who deleted them.
+    await admin.app.queue()
+    expect(sql('select count(*) from woofflip_private.trash')).toBe('0')
   })
 })
