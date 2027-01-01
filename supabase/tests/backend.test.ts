@@ -237,6 +237,8 @@ describe('files', () => {
     expect(error).toBeNull()
     await expectFixed(owner, path)
     await expectFixed(admin, path)
+    await admin.app.queue()
+    expect(sql(`select count(*) from woofflip_private.trash where path = '${path}'`)).toBe('0')
   })
 
   it('cannot be put in the place of a missing one', async () => {
