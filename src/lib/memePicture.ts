@@ -111,12 +111,17 @@ function drawClassic(
   const lineHeight = size * 1.12
   context.font = `${size}px ${CLASSIC_FONT}`
   const lines = wrapText(text.toUpperCase(), 92 * unit, (t) => context.measureText(t).width)
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
   const block = lines.length * lineHeight
   const x = (spot?.x ?? 50) * unit
   let start = edge === 'top' ? 3 * unit : height - 3 * unit - block
   if (spot) start = (spot.y / 100) * height - block / 2
-  context.textAlign = 'center'
-  context.textBaseline = 'middle'
+  else if (edge === 'top' && lines.length) {
+    // Accents on capitals, as in "PRÓBA", rise above the line and must not be cut off.
+    const rise = context.measureText(lines[0]).actualBoundingBoxAscent + size * 0.08 - lineHeight / 2
+    start = Math.max(start, unit + rise)
+  }
   context.lineJoin = 'round'
   context.lineWidth = size * 0.16
   context.strokeStyle = '#000'
