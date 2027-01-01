@@ -38,7 +38,13 @@ function Editor({ photo }: { photo: Card }) {
   const viewer = useViewer().data
   const { meme: draft, setMeme: setDraft } = useDrafts()
   const meme = draft?.photoId === photo.id ? draft.meme : EMPTY_MEME
-  const file = useMemeFile({ image: photo.image, name: photo.name, meme, photoId: useLinkId(photo) })
+  const file = useMemeFile({
+    image: photo.image,
+    name: photo.name,
+    meme,
+    photoId: useLinkId(photo),
+    credit: photo.credit,
+  })
 
   const publish = useAction((backend, text: MemeText) => backend.addMeme(photo.id, text), {
     done: t.meme.published,

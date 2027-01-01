@@ -80,6 +80,7 @@ export function createDemoBackend(getLang: () => Lang): Backend {
       image: `${import.meta.env.BASE_URL}samples/${s.id}.webp`,
       focus: s.focus,
       author: s.author,
+      credit: { licence: 'cc-by', ...s.credit },
       mine: false,
       likes: likes(state, { type: 'photo', id: s.id }, s.likes),
       remixes: s.memes.length + state.memes.filter((m) => m.photoId === s.id).length,

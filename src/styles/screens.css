@@ -419,6 +419,10 @@ label.link {
   font-size: 17px;
   color: var(--dim);
 }
+.who small {
+  display: block;
+  font-size: 13px;
+}
 .count {
   position: absolute;
   top: 12px;

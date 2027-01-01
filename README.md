@@ -66,6 +66,17 @@ Then:
 3. Send invitations as `https://woofflip.jyn.com.pl/#invite=CODE`, where the code is the `hashed_token` of an invite link. For a forgotten password use `#recovery=CODE`. The app sends no e-mails.
 4. Make yourself a moderator: `insert into woofflip_private.admins select id from woofflip_private.profiles where nick = 'your-nick';` Every new photo waits for a moderator.
 
+### Starter photos
+
+Gives a new database the photos and memes of the demo, so the first people have something to vote on. The photos show their authors and licence, and the memes are signed "WoofFlip". Running it twice adds nothing twice.
+
+```bash
+SUPABASE_URL=... SUPABASE_SECRET_KEY=... node supabase/starter/add.ts > starter.sql   # uploads the files
+psql ... -v ON_ERROR_STOP=1 -f starter.sql
+```
+
+Run it next to the server, because the secret key must never leave it. Moderators can remove each photo in the app.
+
 ### Phone notifications
 
 The program in `sender` asks the server for news and sends them. It uses the public API with its own token, which can only call the functions made for it, and it only makes outgoing connections. Keep its container away from the network of the database. Until it has run once, the app hides the switch.
@@ -99,6 +110,6 @@ On iPhones and iPads notifications work only after adding the app to the Home Sc
 
 Pushes to `main` are published to GitHub Pages.
 
-The sample photos are licensed under [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Their authors are listed in the app and in `src/backend/demo/samples.ts`.
+The sample photos come from Flickr under free licences, mostly [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Their authors and licences are listed in the app and in `src/backend/demo/samples.ts`.
 
 © 2026 Łukasz Filip Jyn. All rights reserved.

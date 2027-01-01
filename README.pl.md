@@ -66,6 +66,17 @@ Potem:
 3. Wysyłaj zaproszenia w postaci `https://woofflip.jyn.com.pl/#invite=KOD`, gdzie kod to `hashed_token` z linku z zaproszeniem. Przy zapomnianym haśle użyj `#recovery=KOD`. Aplikacja nie wysyła e-maili.
 4. Nadaj sobie rolę moderatora: `insert into woofflip_private.admins select id from woofflip_private.profiles where nick = 'twoj-nick';` Każde nowe zdjęcie czeka na moderatora.
 
+### Zdjęcia startowe
+
+Nowa baza dostaje zdjęcia i memy z demo, żeby pierwsze osoby miały na co głosować. Przy zdjęciach widać autora i licencję, a memy są podpisane „WoofFlip”. Ponowne uruchomienie niczego nie dubluje.
+
+```bash
+SUPABASE_URL=... SUPABASE_SECRET_KEY=... node supabase/starter/add.ts > starter.sql   # wysyła pliki
+psql ... -v ON_ERROR_STOP=1 -f starter.sql
+```
+
+Uruchamiaj to przy serwerze, bo tajny klucz nie może go opuścić. Każde zdjęcie moderator może usunąć w aplikacji.
+
 ### Powiadomienia na telefon
 
 Program z katalogu `sender` pyta serwer o nowości i wysyła powiadomienia. Korzysta z publicznego API z własnym tokenem, który pozwala wywoływać tylko przygotowane dla niego funkcje, i nawiązuje tylko połączenia wychodzące. Trzymaj jego kontener z dala od sieci bazy. Dopóki nie uruchomi się pierwszy raz, aplikacja ukrywa przełącznik.
@@ -99,6 +110,6 @@ Na iPhonie i iPadzie powiadomienia działają dopiero po dodaniu aplikacji do ek
 
 Zmiany w `main` są publikowane na GitHub Pages.
 
-Przykładowe zdjęcia mają licencję [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Ich autorzy są wymienieni w aplikacji i w `src/backend/demo/samples.ts`.
+Przykładowe zdjęcia pochodzą z Flickr i mają wolne licencje, głównie [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). Autorzy i licencje są wymienieni w aplikacji i w `src/backend/demo/samples.ts`.
 
 © 2026 Łukasz Filip Jyn. Wszelkie prawa zastrzeżone.

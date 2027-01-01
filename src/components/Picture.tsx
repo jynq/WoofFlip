@@ -55,7 +55,7 @@ export function Picture({ card, meme, editing, className = '', eager = false }: 
       ref={free ? measure : undefined}
       src={card.image}
       alt={flat ? `${about}. ${t.photo.memeText(caption)}` : about}
-      style={{ objectPosition: card.focus }}
+      style={{ objectPosition: card.focus ?? undefined }}
       onLoad={(e) => free && measure(e.currentTarget)}
       draggable={false}
       loading={eager ? 'eager' : 'lazy'}

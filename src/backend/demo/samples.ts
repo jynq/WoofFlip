@@ -1,6 +1,6 @@
-// Sample content for the demo. The photos are CC BY 2.0 and credited on the "Photo credits" screen.
+// Sample content for the demo. Licences were checked on Flickr on 2027-01-01. CC BY 2.0 unless the credit says otherwise.
 import type { Lang } from '../../i18n'
-import type { Kind, MemeStyle } from '../types'
+import type { Credit, Kind, MemeStyle } from '../types'
 
 type Text = Record<Lang, string>
 export type Sample = {
@@ -11,7 +11,7 @@ export type Sample = {
   likes: number
   focus: string
   description: Text
-  credit: { author: string; url: string }
+  credit: Omit<Credit, 'licence'> & Partial<Credit>
   memes: { id: string; author: string; likes: number; style: MemeStyle; top: Text; bottom: Text }[]
 }
 
@@ -496,23 +496,6 @@ export const SAMPLES: Sample[] = [
     memes: [],
   },
   {
-    id: 'beagle',
-    name: 'Kulka',
-    kind: 'dog',
-    author: 'psia.mama',
-    likes: 91,
-    focus: '48% 45%',
-    description: {
-      pl: 'Nie odda. Nie pytaj.',
-      en: 'Won’t give it back.',
-    },
-    credit: {
-      author: 'Andy Karmy',
-      url: 'https://www.flickr.com/photos/akarmy/5423588107',
-    },
-    memes: [],
-  },
-  {
     id: 'loaf',
     name: 'Pani Basia',
     kind: 'cat',
@@ -578,37 +561,6 @@ export const SAMPLES: Sample[] = [
     ],
   },
   {
-    id: 'villain',
-    name: 'Czarek',
-    kind: 'cat',
-    author: 'dwa.koty',
-    likes: 87,
-    focus: '50% 50%',
-    description: { pl: 'Coś planuje.', en: 'Is planning something.' },
-    credit: { author: 'Paul Simpson', url: 'https://www.flickr.com/photos/paulsimpson1976/3690146566' },
-    memes: [
-      {
-        id: 'villain-1',
-        author: 'hania.p',
-        likes: 89,
-        style: 'bubble',
-        top: { pl: '', en: '' },
-        bottom: { pl: 'Spodziewałem się ciebie.', en: 'I’ve been expecting you.' },
-      },
-      {
-        id: 'villain-2',
-        author: 'tomek_w',
-        likes: 83,
-        style: 'label',
-        top: {
-          pl: 'Kot, gdy przestajesz głaskać po trzech minutach',
-          en: 'My cat when I stop petting after three minutes',
-        },
-        bottom: { pl: '', en: '' },
-      },
-    ],
-  },
-  {
     id: 'facepalm',
     name: 'Dziunia',
     kind: 'cat',
@@ -636,7 +588,7 @@ export const SAMPLES: Sample[] = [
     likes: 88,
     focus: '50% 40%',
     description: { pl: 'Usłyszał szelest torebki.', en: 'Heard a bag rustle.' },
-    credit: { author: 'bDom - artiste - www.bdom.info', url: 'https://www.flickr.com/photos/bdom/8470957099' },
+    credit: { author: 'Dominique Bruyneel', url: 'https://www.flickr.com/photos/bdom/8470957099' },
     memes: [
       {
         id: 'stare-1',
@@ -689,26 +641,6 @@ export const SAMPLES: Sample[] = [
     ],
   },
   {
-    id: 'laugh',
-    name: 'Magnus',
-    kind: 'cat',
-    author: 'ola_z_bloku',
-    likes: 91,
-    focus: '45% 50%',
-    description: { pl: 'Sam opowiada, sam się śmieje.', en: 'Tells the joke, laughs at the joke.' },
-    credit: { author: 'Jeff B', url: 'https://www.flickr.com/photos/jeff83180/2257612694' },
-    memes: [
-      {
-        id: 'laugh-1',
-        author: 'bartek.mem',
-        likes: 92,
-        style: 'classic',
-        top: { pl: 'I wtedy powiedział', en: 'And then he said' },
-        bottom: { pl: 'że to JEGO kanapa', en: 'it’s HIS sofa' },
-      },
-    ],
-  },
-  {
     id: 'opera',
     name: 'Luna',
     kind: 'cat',
@@ -753,46 +685,6 @@ export const SAMPLES: Sample[] = [
         style: 'bubble',
         top: { pl: '', en: '' },
         bottom: { pl: 'Ale ja jadłem tylko dwa razy!', en: 'But I only ate twice!' },
-      },
-    ],
-  },
-  {
-    id: 'cookies',
-    name: 'Gruby',
-    kind: 'dog',
-    author: 'psia.mama',
-    likes: 90,
-    focus: '35% 45%',
-    description: { pl: 'Czeka na ciastko. Od rana.', en: 'Waiting for a cookie. Since morning.' },
-    credit: { author: 'Moto "Club4AG" Miwa', url: 'https://www.flickr.com/photos/moto_club4ag/4794639894' },
-    memes: [
-      {
-        id: 'cookies-1',
-        author: 'tomek_w',
-        likes: 89,
-        style: 'classic',
-        top: { pl: 'To nie ja', en: 'It wasn’t me' },
-        bottom: { pl: 'to był kot', en: 'it was the cat' },
-      },
-    ],
-  },
-  {
-    id: 'radar',
-    name: 'Diego',
-    kind: 'dog',
-    author: 'zoska.i.azor',
-    likes: 84,
-    focus: '50% 45%',
-    description: { pl: 'Po kąpieli. Obrażony.', en: 'After a bath. Offended.' },
-    credit: { author: 'Chris Harrison', url: 'https://www.flickr.com/photos/cdharrison/5452635276' },
-    memes: [
-      {
-        id: 'radar-1',
-        author: 'bartek.mem',
-        likes: 86,
-        style: 'label',
-        top: { pl: 'Ja, gdy słyszę, że ktoś otwiera chipsy', en: 'Me when someone opens a bag of crisps' },
-        bottom: { pl: '', en: '' },
       },
     ],
   },
@@ -895,7 +787,7 @@ export const SAMPLES: Sample[] = [
     likes: 83,
     focus: '65% 30%',
     description: { pl: 'Zna wszystkich sąsiadów.', en: 'Knows all the neighbours.' },
-    credit: { author: 'Alan Levine', url: 'https://www.flickr.com/photos/cogdog/397277901' },
+    credit: { author: 'Alan Levine', url: 'https://www.flickr.com/photos/cogdog/397277901', licence: 'cc0' },
     memes: [
       {
         id: 'porch-1',
@@ -988,26 +880,6 @@ export const SAMPLES: Sample[] = [
     ],
   },
   {
-    id: 'nostrils',
-    name: 'Gustaw',
-    kind: 'other',
-    author: 'farma.pl',
-    likes: 89,
-    focus: '50% 60%',
-    description: { pl: 'Za blisko? Nie sądzi.', en: 'Too close? He doesn’t think so.' },
-    credit: { author: 'nathanmac87', url: 'https://www.flickr.com/photos/nathanmac87/5202328378' },
-    memes: [
-      {
-        id: 'nostrils-1',
-        author: 'tomek_w',
-        likes: 86,
-        style: 'classic',
-        top: { pl: 'Babcia', en: 'Grandma' },
-        bottom: { pl: 'na wideorozmowie', en: 'on a video call' },
-      },
-    ],
-  },
-  {
     id: 'hello',
     name: 'Kapucyn',
     kind: 'other',
@@ -1024,34 +896,6 @@ export const SAMPLES: Sample[] = [
         style: 'classic',
         top: { pl: 'Kto płaci?', en: 'Who’s paying?' },
         bottom: { pl: 'Kolega.', en: 'My friend.' },
-      },
-    ],
-  },
-  {
-    id: 'gossip',
-    name: 'Halina i Krysia',
-    kind: 'other',
-    author: 'farma.pl',
-    likes: 94,
-    focus: '55% 20%',
-    description: { pl: 'Mają nowe wieści z kurnika.', en: 'News from the henhouse.' },
-    credit: { author: 'Counse', url: 'https://www.flickr.com/photos/cbroders/20117233838' },
-    memes: [
-      {
-        id: 'gossip-1',
-        author: 'bartek.mem',
-        likes: 94,
-        style: 'classic',
-        top: { pl: 'I co ona na to?', en: 'And what did she say?' },
-        bottom: { pl: 'NIE GADAJ', en: 'NO WAY' },
-      },
-      {
-        id: 'gossip-2',
-        author: 'hania.p',
-        likes: 82,
-        style: 'bubble',
-        top: { pl: '', en: '' },
-        bottom: { pl: 'Mów ciszej, idzie kogut.', en: 'Quiet, the rooster is coming.' },
       },
     ],
   },
@@ -1156,26 +1000,6 @@ export const SAMPLES: Sample[] = [
     ],
   },
   {
-    id: 'nosy',
-    name: 'Skoczek',
-    kind: 'other',
-    author: 'zoo.w.sobote',
-    likes: 90,
-    focus: '42% 45%',
-    description: { pl: 'Zagląda ci w telefon.', en: 'Looking at your phone.' },
-    credit: { author: 'Jayne Ward', url: 'https://www.flickr.com/photos/jayneward/4522854597' },
-    memes: [
-      {
-        id: 'nosy-1',
-        author: 'bartek.mem',
-        likes: 86,
-        style: 'bubble',
-        top: { pl: '', en: '' },
-        bottom: { pl: 'Co tam piszesz?', en: 'What are you typing?' },
-      },
-    ],
-  },
-  {
     id: 'snack',
     name: 'Piesek Preriowy',
     kind: 'other',
@@ -1183,7 +1007,11 @@ export const SAMPLES: Sample[] = [
     likes: 89,
     focus: '28% 35%',
     description: { pl: 'Je po cichu, żeby się nie dzielić.', en: 'Eating quietly to avoid sharing.' },
-    credit: { author: 'Arches National Park', url: 'https://www.flickr.com/photos/archesnps/8581019132' },
+    credit: {
+      author: 'NPS/Kait Thomas',
+      url: 'https://www.flickr.com/photos/archesnps/8581019132',
+      licence: 'public-domain',
+    },
     memes: [],
   },
   {
