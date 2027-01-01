@@ -46,6 +46,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      - run: npm ci --prefix sender
       # These ports are in the range for outgoing connections, so an image download could take one.
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - run: npm run db -- start --exclude edge-runtime,realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor

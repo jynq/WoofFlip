@@ -12,7 +12,7 @@ Swipe animal photos, vote for the best ones and turn them into memes. A React an
 - Meme editor with three styles, movable and resizable text, and stickers
 - Memes from your own photo without an account; the photo never leaves the device
 - Sharing with a link, and the address of the app on every saved picture
-- Optional phone notifications about remixes, once a day at most (not running yet)
+- Optional phone notifications about remixes, once a day at most
 - Memes stay attached to the original photo, and its author hears about new ones
 - Deleting a photo lets the owner decide whether its memes go too
 - Reports, blocking and a moderation queue
@@ -48,6 +48,7 @@ Requires Docker and `psql`.
 ```bash
 npm run db -- start     # prints the API URL and the publishable key
 cp .env.example .env    # paste both there
+npm ci --prefix sender
 npm run test:db         # clears the photos in the local database
 ```
 
@@ -65,7 +66,26 @@ Then:
 3. Send invitations as `https://woofflip.jyn.com.pl/#invite=CODE`, where the code is the `hashed_token` of an invite link. For a forgotten password use `#recovery=CODE`. The app sends no e-mails.
 4. Make yourself a moderator: `insert into woofflip_private.admins select id from woofflip_private.profiles where nick = 'your-nick';` Every new photo waits for a moderator.
 
-Phone notifications are built into the app but stay hidden, because the server does not send them yet.
+### Phone notifications
+
+The program in `sender` asks the server for news and sends them. It uses the public API with its own token, which can only call the functions made for it, and it only makes outgoing connections. Keep its container away from the network of the database. Until it has run once, the app hides the switch.
+
+1. Build the image: `docker build -t woofflip-sender sender`
+2. Make the settings below, once. Both commands print secrets, so send the output straight to a protected file:
+   - `docker run --rm woofflip-sender node keys.ts` makes the two VAPID keys. New keys later turn notifications off on every device.
+   - `docker run --rm -e JWT_SECRET woofflip-sender node token.ts` makes the token, valid for 5 years. It needs the JWT secret of the server only for this moment.
+3. Run the image with these settings:
+
+| Setting                                    | Value                         |
+| ------------------------------------------ | ----------------------------- |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | The same as in the app        |
+| `SENDER_TOKEN`                             | The token                     |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`    | The keys                      |
+| `VAPID_SUBJECT`                            | `https://woofflip.jyn.com.pl` |
+
+To take the access away, run `revoke woofflip_sender from authenticator;`.
+
+On iPhones and iPads notifications work only after adding the app to the Home Screen.
 
 ## Structure
 
@@ -75,6 +95,7 @@ Phone notifications are built into the app but stay hidden, because the server d
 | `src/screens`, `src/components` | The interface                                             |
 | `src/i18n`                      | Interface texts, terms and privacy policy per language    |
 | `supabase/migrations`           | Tables and the functions that hold every rule             |
+| `sender`                        | The program that sends phone notifications                |
 
 Pushes to `main` are published to GitHub Pages.
 
