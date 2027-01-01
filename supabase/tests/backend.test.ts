@@ -194,6 +194,67 @@ describe('photos', () => {
   })
 })
 
+describe('files', () => {
+  const bucket = ({ client }: Person) => client.storage.from('woofflip')
+  const upload = (person: Person, path: string) => bucket(person).upload(path, picture(), { contentType: 'image/jpeg' })
+  const pathOf = (id: string) => sql(`select path from woofflip_private.photos where id = '${id}'`)
+
+  async function expectFixed(person: Person, path: string) {
+    await bucket(person).remove([path])
+    expect((await upload(person, path)).error).not.toBeNull()
+    expect((await bucket(person).download(path)).error).toBeNull()
+  }
+
+  it('of a photo cannot be replaced by its owner', async () => {
+    const waiting = await addPhoto(owner)
+    await expectFixed(owner, pathOf(waiting))
+    await expectFixed(owner, pathOf(await livePhoto()))
+  })
+
+  it('of a kept meme cannot be replaced by whoever uploaded it', async () => {
+    const id = await livePhoto()
+    const meme = await addMeme(id)
+    await owner.app.deletePhoto(id, [{ id: meme, picture: picture() }])
+    await expectFixed(owner, sql(`select image_path from woofflip_private.memes where id = '${meme}'`))
+  })
+
+  it('cannot be replaced after it was discarded and used again', async () => {
+    const id = await addPhoto(owner)
+    const path = pathOf(id)
+    await owner.client.rpc('delete_photo', { p_id: id })
+    const { error } = await owner.client.rpc('add_photo', {
+      p_path: path,
+      p_name: 'Again',
+      p_description: '',
+      p_kind: 'dog',
+      p_breed: null,
+      p_has_people: false,
+      p_owns: true,
+      p_licence: true,
+      p_pet_wet: false,
+      p_terms: 'test',
+    })
+    expect(error).toBeNull()
+    await expectFixed(owner, path)
+    await expectFixed(admin, path)
+    await admin.app.queue()
+    expect(sql(`select count(*) from woofflip_private.trash where path = '${path}'`)).toBe('0')
+  })
+
+  it('cannot be put in the place of a missing one', async () => {
+    const path = pathOf(await livePhoto())
+    await service.storage.from('woofflip').remove([path])
+    expect((await upload(owner, path)).error).not.toBeNull()
+  })
+
+  it('can be removed while nothing uses it', async () => {
+    const path = `originals/${randomUUID()}.jpg`
+    expect((await upload(owner, path)).error).toBeNull()
+    await bucket(owner).remove([path])
+    expect((await bucket(owner).download(path)).error).not.toBeNull()
+  })
+})
+
 describe('voting', () => {
   it('counts one vote each, hides "no" votes and allows an undo', async () => {
     const id = await livePhoto()
