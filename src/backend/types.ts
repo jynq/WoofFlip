@@ -18,6 +18,9 @@ export type Sticker = Spot & { name: StickerName; turn: number }
 export type MemeLayout = { top?: Spot; bottom?: Spot; stickers?: Sticker[] }
 export type MemeText = { top: string; bottom: string; style: MemeStyle; layout?: MemeLayout }
 
+export type Licence = 'cc-by' | 'cc0' | 'public-domain'
+export type Credit = { author: string; url: string; licence: Licence }
+
 /** One thing people can vote on: an original photo or a meme made from it. */
 export type Card = {
   type: TargetType
@@ -29,8 +32,10 @@ export type Card = {
   breed: string | null
   image: string
   /** Focal point for cropping, as a CSS object-position. */
-  focus?: string
+  focus?: string | null
   author: string | null
+  /** Who took a starter photo and where it comes from. Photos added by people have none. */
+  credit?: Credit | null
   mine: boolean
   likes: number
   remixes: number

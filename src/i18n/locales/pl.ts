@@ -44,6 +44,8 @@ export const pl = {
   },
   photo: {
     original: 'Oryginał',
+    credit: 'Fot.',
+    creditChanges: '(zmniejszone i przycięte)',
     by: (nick: string) => `od ${nick}`,
     you: 'Ty',
     likes: (n: number) => `${n} × Woof!`,
@@ -273,7 +275,7 @@ export const pl = {
     privacy: 'Polityka prywatności',
     draft: 'Szkic. Przed otwarciem WoofFlip dla wszystkich sprawdzi go prawnik.',
     creditsTitle: 'Autorzy zdjęć',
-    credits: 'Przykładowe zdjęcia pochodzą ze zbioru Open Images i mają licencję',
+    credits: 'Przykładowe zdjęcia pochodzą ze zbioru Open Images. Przy każdym jest autor i licencja.',
     creditsChanges: 'Zostały zmniejszone i przycięte, a w memach dodano tekst.',
   },
   notFound: {

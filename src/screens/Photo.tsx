@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { Card, PhotoDetails } from '../backend/types'
+import { Credit } from '../components/Credit'
 import { Icon } from '../components/Icon'
 import { Picture } from '../components/Picture'
 import { ReportDialog } from '../components/ReportDialog'
@@ -38,8 +39,14 @@ function Details({ photo, memes }: PhotoDetails) {
               {photo.description}
               <br />
               <small>
-                {t.photo.original} {t.photo.by(photo.mine ? t.photo.you : (photo.author ?? ''))}
-                {photo.breed && `, ${photo.breed}`}
+                {(photo.mine || photo.author) && (
+                  <>
+                    {t.photo.original} {t.photo.by(photo.mine ? t.photo.you : photo.author!)}
+                    {photo.breed && `, ${photo.breed}`}
+                    <br />
+                  </>
+                )}
+                {photo.credit && <Credit credit={photo.credit} />}
               </small>
             </p>
             <strong>{t.photo.likes(photo.likes)}</strong>
@@ -92,6 +99,7 @@ function Meme({ meme, linkId, onReport }: MemeProps) {
     name: meme.name,
     meme: meme.meme && !meme.meme.flat ? meme.meme : null,
     photoId: linkId,
+    credit: meme.credit,
   })
   const sheet = canSharePictures()
   const remove = useAction((backend, id: string) => backend.deleteMeme(id), { done: t.photo.memeDeleted })
@@ -99,7 +107,7 @@ function Meme({ meme, linkId, onReport }: MemeProps) {
     <>
       <Picture card={meme} />
       <p>
-        {meme.mine ? t.photo.you : meme.author}
+        {meme.mine ? t.photo.you : (meme.author ?? 'WoofFlip')}
         <strong>{t.photo.likes(meme.likes)}</strong>
       </p>
       {meme.status !== 'live' && <p className="small">{t.mine.status[meme.status]}</p>}

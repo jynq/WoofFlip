@@ -8,6 +8,7 @@ import { AppError, type Backend } from './backend/types'
 import { Providers } from './Providers'
 import type { Lang } from './i18n'
 import { takeLinkCode } from './lib/linkCode'
+import { drawMeme } from './lib/memePicture'
 
 vi.mock('./lib/picture', () => ({ preparePicture: async (file: Blob) => file }))
 vi.mock('./lib/memePicture', () => ({ drawMeme: vi.fn(async () => new Blob(['meme'])) }))
@@ -146,6 +147,25 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Add this photo to WoofFlip' }))
     await join(user)
     expect(await screen.findByRole('img', { name: 'Photo preview' })).toBeInTheDocument()
+  })
+
+  it('names who took a photo, with the right licence, also on the saved picture', async () => {
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const { user } = start('/photo/grump')
+    expect(await screen.findByRole('link', { name: 'Nick Ellis' })).toHaveAttribute(
+      'href',
+      'https://www.flickr.com/photos/nickellis74/3800538245',
+    )
+    expect(screen.getByRole('link', { name: 'CC BY 2.0' })).toBeInTheDocument()
+    await user.click(screen.getAllByRole('button', { name: 'Download meme' })[0])
+    await waitFor(() =>
+      expect(drawMeme).toHaveBeenLastCalledWith(expect.anything(), expect.anything(), {
+        watermark: 'woofflip.jyn.com.pl · Photo: Nick Ellis, CC BY 2.0',
+      }),
+    )
+    cleanup()
+    start('/photo/porch')
+    expect(await screen.findByRole('link', { name: 'CC0 1.0' })).toBeInTheDocument()
   })
 
   it('shares the picture together with a link to the photo', async () => {

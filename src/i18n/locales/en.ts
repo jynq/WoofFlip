@@ -41,6 +41,8 @@ export const en: Messages = {
   },
   photo: {
     original: 'Original',
+    credit: 'Photo:',
+    creditChanges: '(resized and cropped)',
     by: (nick) => `by ${nick}`,
     you: 'You',
     likes: (n) => `${n} × Woof!`,
@@ -269,7 +271,7 @@ export const en: Messages = {
     privacy: 'Privacy policy',
     draft: 'Draft. A lawyer will review it before WoofFlip opens to everyone.',
     creditsTitle: 'Photo credits',
-    credits: 'The sample photos come from the Open Images dataset and are licensed under',
+    credits: 'The sample photos come from Open Images. Each is listed with its author and licence.',
     creditsChanges: 'They were resized and cropped, and the memes have text added.',
   },
   notFound: {

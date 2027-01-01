@@ -422,6 +422,50 @@ describe('meme layout', () => {
   })
 })
 
+describe('starter content', () => {
+  const credit = { author: "Sam O'Neil", url: 'https://www.flickr.com/photos/12345678@N00/123', licence: 'cc0' }
+  const insert = (id: string, author = "'Sam O''Neil'", url = `'${credit.url}'`) =>
+    sql(`insert into woofflip_private.photos
+      (id, path, name, kind, focus, credit_author, credit_url, credit_licence, terms_version, status, created_at)
+      values ('${id}', 'originals/${id}.jpg', 'Hrabia', 'cat', '64% 40%', ${author}, ${url}, 'cc0', 'starter', 'live',
+        now() - interval '30 days');
+      insert into woofflip_private.memes (id, photo_id, top_text, style) values ('${id}', '${id}', 'Hi', 'classic')`)
+
+  it('names its real author, belongs to nobody and can be voted on and remixed', async () => {
+    const id = randomUUID()
+    insert(id)
+    const { photo, memes } = await reader.app.photo(id)
+    expect(photo).toMatchObject({ credit, author: null, mine: false, focus: '64% 40%' })
+    expect(memes).toMatchObject([{ credit, author: null, mine: false }])
+    await reader.app.vote({ type: 'photo', id }, true)
+    await reader.app.vote({ type: 'meme', id }, true)
+    await author.app.addMeme(id, { top: 'Mine', bottom: '', style: 'classic' })
+    const after = await reader.app.photo(id)
+    expect(after.photo).toMatchObject({ likes: 1, remixes: 2 })
+    expect(after.memes.find((m) => m.id === id)?.likes).toBe(1)
+
+    await reader.app.blockAuthor({ type: 'meme', id })
+    await reader.app.report({ type: 'photo', id }, 'stolen', '')
+    await expect(reader.app.photo(id)).rejects.toMatchObject({ code: 'not_found' })
+    await admin.app.moderate({ type: 'photo', id }, false, 'Not ours', true)
+    expect(sql(`select count(*) from woofflip_private.memes where photo_id = '${id}'`)).toBe('0')
+  })
+
+  it('needs the whole credit, and a link to Flickr', () => {
+    expect(() => insert(randomUUID(), 'null')).toThrow()
+    expect(() => insert(randomUUID(), "'X'", "'javascript:alert(1)'")).toThrow()
+  })
+
+  it('cannot be imitated with a nickname', async () => {
+    const other = await stranger()
+    invite(other.id)
+    for (const nick of ['WoofFlip', 'woof_flip', 'woofflip-team']) {
+      await expect(other.app.chooseNick(nick, true)).rejects.toMatchObject({ code: 'nick_taken' })
+    }
+    await service.auth.admin.deleteUser(other.id)
+  })
+})
+
 describe('phone notifications', () => {
   const device = (endpoint = `https://fcm.googleapis.com/fcm/send/${randomUUID()}`) => ({
     endpoint,

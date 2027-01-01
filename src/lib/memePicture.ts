@@ -2,7 +2,6 @@ import type { MemeText } from '../backend/types'
 import { stickersOf } from './layout'
 import { classicSize, wrapText } from './memeText'
 import { createCanvas, toJpeg } from './picture'
-import { SITE } from './share'
 import { STICKER_WIDTH, stickerUrl, type StickerName } from './stickers'
 
 const WIDTH = 1080
@@ -10,7 +9,7 @@ const CAPTION_FONT = '"Baloo 2 Variable", "Trebuchet MS", sans-serif'
 const CLASSIC_FONT = 'Anton, Impact, sans-serif'
 
 /** Draws a finished meme. The proportions follow the styles in `picture.css`. */
-export async function drawMeme(image: string, meme: MemeText | null, { watermark = false } = {}): Promise<Blob> {
+export async function drawMeme(image: string, meme: MemeText | null, { watermark = '' } = {}): Promise<Blob> {
   const response = await fetch(image)
   if (!response.ok) throw new Error(`Picture responded with ${response.status}`)
   const stickers = meme ? stickersOf(meme) : []
@@ -75,7 +74,7 @@ export async function drawMeme(image: string, meme: MemeText | null, { watermark
     context.restore()
   })
 
-  if (watermark) drawWatermark(context, unit, canvas.width, strip + height / 2)
+  if (watermark) drawWatermark(context, watermark, unit, canvas.width, strip, height)
   return toJpeg(canvas, 0.88)
 }
 
@@ -112,12 +111,17 @@ function drawClassic(
   const lineHeight = size * 1.12
   context.font = `${size}px ${CLASSIC_FONT}`
   const lines = wrapText(text.toUpperCase(), 92 * unit, (t) => context.measureText(t).width)
+  context.textAlign = 'center'
+  context.textBaseline = 'middle'
   const block = lines.length * lineHeight
   const x = (spot?.x ?? 50) * unit
   let start = edge === 'top' ? 3 * unit : height - 3 * unit - block
   if (spot) start = (spot.y / 100) * height - block / 2
-  context.textAlign = 'center'
-  context.textBaseline = 'middle'
+  else if (edge === 'top' && lines.length) {
+    // Accents on capitals, as in "PRÓBA", rise above the line and must not be cut off.
+    const rise = context.measureText(lines[0]).actualBoundingBoxAscent + size * 0.08 - lineHeight / 2
+    start = Math.max(start, unit + rise)
+  }
   context.lineJoin = 'round'
   context.lineWidth = size * 0.16
   context.strokeStyle = '#000'
@@ -131,18 +135,28 @@ function drawClassic(
 }
 
 /** Runs up the right edge, where it stays clear of every caption style. */
-function drawWatermark(context: CanvasRenderingContext2D, unit: number, width: number, middle: number) {
+function drawWatermark(
+  context: CanvasRenderingContext2D,
+  text: string,
+  unit: number,
+  width: number,
+  top: number,
+  height: number,
+) {
   context.save()
-  context.translate(width - 2.4 * unit, middle)
+  context.translate(width - 2.4 * unit, top + height / 2)
   context.rotate(-Math.PI / 2)
   context.font = `700 ${3 * unit}px ${CAPTION_FONT}`
   context.textAlign = 'center'
   context.textBaseline = 'middle'
   context.lineJoin = 'round'
+  // A long credit shrinks until it fits beside the photo.
+  const fit = Math.min(1, (0.96 * height) / context.measureText(text).width)
+  context.scale(fit, fit)
   context.lineWidth = 0.5 * unit
   context.strokeStyle = '#0008'
   context.fillStyle = '#fff'
-  context.strokeText(SITE, 0, 0)
-  context.fillText(SITE, 0, 0)
+  context.strokeText(text, 0, 0)
+  context.fillText(text, 0, 0)
   context.restore()
 }

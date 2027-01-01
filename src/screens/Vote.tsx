@@ -196,7 +196,14 @@ function CardText({ card, link = false }: { card: Card; link?: boolean }) {
           card.name
         )}
       </h2>
-      <p>{card.description}</p>
+      <p>
+        {card.description}
+        {card.credit && (
+          <small>
+            {t.photo.credit} {card.credit.author}
+          </small>
+        )}
+      </p>
       <span className="count">{card.sourceDeleted ? t.vote.sourceGone : t.vote.remixes(card.remixes)}</span>
     </div>
   )

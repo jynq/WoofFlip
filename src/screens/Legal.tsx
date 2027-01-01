@@ -4,6 +4,7 @@ import { Screen } from '../components/Shell'
 import { Loaded } from '../components/States'
 import { useI18n } from '../i18n'
 import { LEGAL } from '../i18n/legal'
+import { LICENCES } from '../lib/licence'
 
 export function Legal({ page }: { page: 'terms' | 'privacy' }) {
   const { t, lang } = useI18n()
@@ -42,12 +43,13 @@ export function Credits() {
   return (
     <Screen title={t.legal.creditsTitle} back="/me">
       <p>
-        {t.legal.credits} <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. {t.legal.creditsChanges}
+        {t.legal.credits} {t.legal.creditsChanges}
       </p>
       <ul className="stack">
         {SAMPLES.map(({ id, name, credit }) => (
           <li key={id}>
-            {name}: <a href={credit.url}>{credit.author}</a>
+            {name}: <a href={credit.url}>{credit.author}</a>,{' '}
+            <a href={LICENCES[credit.licence ?? 'cc-by'].url}>{LICENCES[credit.licence ?? 'cc-by'].name}</a>
           </li>
         ))}
       </ul>
