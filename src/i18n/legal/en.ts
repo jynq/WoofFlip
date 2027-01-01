@@ -11,8 +11,8 @@ export const en: LegalTexts = {
     {
       heading: '2. Your account',
       paragraphs: [
-        'You can browse and vote without an account. You need one to add photos and publish memes. Accounts are for people who are at least 16.',
-        'You can delete your account at any time under Mine.',
+        'Without an account you get the demo: it has sample photos, and everything you do in it stays in your browser. The full version is for people who were invited and are at least 16.',
+        'You can delete your data at any time under Mine. Your email and password may also be used by other apps of the same company, so we delete them on a separate request.',
       ],
     },
     {
@@ -61,7 +61,7 @@ export const en: LegalTexts = {
     {
       heading: '9. Reports and moderation',
       paragraphs: [
-        'Any content can be reported with the “Report” button, even without an account. We may hide reported content until it is checked. A person makes the decision and the automatic filter only helps.',
+        'Any content can be reported with the “Report” button. People without an account can write to the address given at jyn.com.pl. We may hide reported content until it is checked. A person checks new photos and reports.',
         'When we remove content or block an account, we tell the author why. You can appeal by writing to the address given at jyn.com.pl, and a person will review it. You can also go to court or use out-of-court dispute settlement.',
         'When a photo breaks the law or these terms, we remove it together with all its memes. Accounts that do this seriously or repeatedly are blocked.',
       ],
@@ -69,7 +69,7 @@ export const en: LegalTexts = {
     {
       heading: '10. Ranking and card order',
       paragraphs: [
-        'The daily deck shows content from the last 48 hours first, then the rest in random order. The ranking depends on the share of that day’s voters who chose Woof!. Votes without an account count for less. We do not pick cards based on a profile of you.',
+        'The daily deck shows content from the last 48 hours first, then the rest in random order. The ranking depends on the share of that day’s voters who chose Woof!. We do not pick cards based on a profile of you.',
       ],
     },
     {
@@ -106,23 +106,22 @@ export const en: LegalTexts = {
       paragraphs: [
         'Account: email, hashed password, nickname and confirmation that you are at least 16. We need them to run your account (GDPR Art. 6(1)(b)).',
         'Content: photos, descriptions and memes. We show them as the terms describe (GDPR Art. 6(1)(b)). Location and other data stored in the file are removed in your browser, before the photo is sent.',
-        'Votes, reports and blocks: when you vote without an account we create a random identifier. They serve to count the ranking and prevent abuse (GDPR Art. 6(1)(f)) and, for reports, also to meet legal duties (GDPR Art. 6(1)(c)).',
-        'Phone notifications: the notification address given by your browser, the keys to encrypt them and your language, only with your consent (GDPR Art. 6(1)(a)). You can withdraw it with the switch under Mine.',
+        'Votes, reports and blocks: they belong to your account, and others only see the number of Woof! votes. They serve to count the ranking and prevent abuse (GDPR Art. 6(1)(f)) and, for reports, also to meet legal duties (GDPR Art. 6(1)(c)).',
+        'IP address: the server uses it to limit the number of requests and to protect against attacks (GDPR Art. 6(1)(f)).',
         'pet-wet: the photo and the dog’s breed, only with separate consent (GDPR Art. 6(1)(a)). You can withdraw it under Mine.',
       ],
     },
     {
       heading: 'Who receives data',
       paragraphs: [
-        'Supabase stores the database, accounts and files. The site runs on GitHub Pages, which logs visitors’ IP addresses. If the automatic filter is on, the OpenAI moderation service checks photos and texts. Some of these companies operate in the USA, and transfers rely on the mechanisms in Chapter V of the GDPR.',
-        'Notifications are delivered by the maker of your browser or system, for example Google, Apple, Mozilla or Microsoft. Their content is encrypted.',
+        'We keep the database, accounts and files on our own server. Traffic to it passes through Cloudflare, and encrypted backups are also stored in Apple’s iCloud. The site itself runs on GitHub Pages, which logs visitors’ IP addresses. Some of these companies operate in the USA, and transfers rely on the mechanisms in Chapter V of the GDPR.',
         'We do not sell data or use it for advertising.',
       ],
     },
     {
       heading: 'How long',
       paragraphs: [
-        'We keep account data and content until you delete them, and the notification address until you turn notifications off, sign out or delete your account. Reasons for removals by a moderator are kept for as long as needed for appeals and for defence against claims.',
+        'We keep account data and content until you delete them. They leave the backups after about 6 months at the latest. Reasons for removals by a moderator are kept for as long as needed for appeals and for defence against claims.',
       ],
     },
     {

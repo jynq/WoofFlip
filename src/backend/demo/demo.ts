@@ -136,7 +136,13 @@ export function createDemoBackend(getLang: () => Lang): Backend {
 
     async viewer() {
       const { nick, notices } = await store.read()
-      return { signedIn: nick !== null, nick, admin: false, unread: notices.filter((n) => n.unread).length }
+      return {
+        signedIn: nick !== null,
+        access: true,
+        nick,
+        admin: false,
+        unread: notices.filter((n) => n.unread).length,
+      }
     },
 
     async deck(kind) {
@@ -271,16 +277,12 @@ export function createDemoBackend(getLang: () => Lang): Backend {
     savePush: notInDemo,
     removePush: async () => {},
 
-    async signUp({ nick, adult }) {
-      await chooseNick(nick, adult)
-      return 'done'
-    },
     chooseNick,
     signIn: notInDemo,
     signOut: notInDemo,
-    sendPasswordReset: notInDemo,
+    openLink: notInDemo,
     setPassword: notInDemo,
-    onPasswordRecovery: () => () => {},
-    deleteAccount: () => store.clear(),
+    onSignedOut: () => {},
+    deleteData: () => store.clear(),
   }
 }

@@ -27,7 +27,7 @@ jobs:
       - run: npm test
       - run: npm run build
         env:
-          # Without these repository variables the published page is the demo.
+          # Without these repository variables the published page is only the demo.
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - if: github.ref == 'refs/heads/main'
@@ -48,8 +48,8 @@ jobs:
       - run: npm ci
       # These ports are in the range for outgoing connections, so an image download could take one.
       - run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
-      - run: npm run db -- start --exclude realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
-      - run: npm run db -- db lint --schema public,private --level warning --fail-on warning
+      - run: npm run db -- start --exclude edge-runtime,realtime,imgproxy,mailpit,postgres-meta,studio,logflare,vector,supavisor
+      - run: npm run db -- db lint --schema woofflip,woofflip_private --level warning --fail-on warning
       - run: npm run test:db
 
   deploy:

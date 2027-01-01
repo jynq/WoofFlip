@@ -1,14 +1,15 @@
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useBackend } from './backend'
 import { Loaded, NotFound } from './components/States'
 import { Screen } from './components/Shell'
 import { useViewer } from './hooks/queries'
-import { go, joinHref, useRoute } from './hooks/useRoute'
+import { joinHref, useRoute } from './hooks/useRoute'
 import { useI18n } from './i18n'
-import { Account, NewPassword } from './screens/Account'
+import type { LinkCode } from './lib/linkCode'
+import { Account, LinkPassword, NoAccess, SignIn } from './screens/Account'
 import { Add } from './screens/Add'
 import { DeletePhoto } from './screens/DeletePhoto'
-import { Credits, Legal } from './screens/Legal'
+import { Credits, DataDeleted, Legal } from './screens/Legal'
 import { MemeEditor } from './screens/MemeEditor'
 import { Mine } from './screens/Mine'
 import { Moderation } from './screens/Moderation'
@@ -17,7 +18,10 @@ import { QuickMeme } from './screens/QuickMeme'
 import { Ranking } from './screens/Ranking'
 import { Vote } from './screens/Vote'
 
-export function App() {
+/** Screens that work without a finished account. */
+const OPEN_PAGES = ['sign-in', 'terms', 'privacy', 'deleted']
+
+export function App({ linkCode = null }: { linkCode?: LinkCode | null }) {
   const { path, next } = useRoute()
   const backend = useBackend()
   const place = path.join('/')
@@ -25,9 +29,15 @@ export function App() {
     // Newer browsers return a promise here, which must not end up as the effect's clean-up.
     void document.querySelector('main')?.scrollTo(0, 0)
   }, [place])
-  useEffect(() => backend.onPasswordRecovery(() => go('/new-password')), [backend])
+  const [link, setLink] = useState(linkCode)
+  const viewer = useViewer().data
 
   const [page, id, action] = path
+  if (link) return <LinkPassword link={link} onDone={() => setLink(null)} />
+  if (!backend.demo && viewer?.signedIn && !OPEN_PAGES.includes(page)) {
+    if (!viewer.access) return <NoAccess />
+    if (!viewer.nick) return <Account next={next ?? (page === 'join' ? '/me' : `/${place}`)} />
+  }
   if (!page) return <Vote />
   if (page === 'photo' && id) {
     if (!action) return <Photo key={id} id={id} />
@@ -46,8 +56,10 @@ export function App() {
         return <Mine />
       case 'join':
         return <Account next={next ?? '/me'} />
-      case 'new-password':
-        return <NewPassword />
+      case 'sign-in':
+        return <SignIn next={next ?? '/'} />
+      case 'deleted':
+        return <DataDeleted />
       case 'terms':
       case 'privacy':
         return <Legal key={page} page={page} />

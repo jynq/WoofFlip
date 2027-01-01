@@ -1,10 +1,13 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from './App'
+import { wantsServer } from './backend'
 import { createDemoBackend } from './backend/demo/demo'
+import { AppError, type Backend } from './backend/types'
 import { Providers } from './Providers'
 import type { Lang } from './i18n'
+import { takeLinkCode } from './lib/linkCode'
 
 vi.mock('./lib/picture', () => ({ preparePicture: async (file: Blob) => file }))
 vi.mock('./lib/memePicture', () => ({ drawMeme: vi.fn(async () => new Blob(['meme'])) }))
@@ -160,9 +163,83 @@ describe('App', () => {
     }
   })
 
-  it('says that the demo has no phone notifications', async () => {
-    const { user } = start('/join')
+  it('shows the way in to invited people only when there is a server', async () => {
+    const { user } = start('/me')
+    await screen.findByText('Create an account to add photos and publish memes.')
+    expect(screen.queryByRole('link', { name: /invitation/ })).toBeNull()
+    cleanup()
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://server.test')
+    vi.stubEnv('VITE_SUPABASE_PUBLISHABLE_KEY', 'key')
+    try {
+      expect(wantsServer()).toBe(false)
+      start('/photo/someone-elses')
+      await user.click(await screen.findByRole('link', { name: 'Sign in' }))
+      expect(location.hash).toBe('#/sign-in?next=%2Fphoto%2Fsomeone-elses')
+      expect(wantsServer()).toBe(true)
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+})
+
+describe('full version', () => {
+  const nobody = { signedIn: false, access: false, nick: null as string | null, admin: false, unread: 0 }
+
+  function startFull(viewer: typeof nobody, hash = '') {
+    const state = { viewer }
+    const backend = {
+      ...createDemoBackend(() => 'en'),
+      demo: false,
+      viewer: vi.fn(async () => state.viewer),
+      openLink: vi.fn(async () => {
+        state.viewer = { ...nobody, signedIn: true, access: true }
+      }),
+      setPassword: vi.fn(async () => {}),
+      chooseNick: vi.fn(async (nick: string) => {
+        state.viewer = { ...state.viewer, nick }
+      }),
+      deleteData: vi.fn(async () => {}),
+      signOut: vi.fn(async () => {}),
+    } satisfies Backend
+    location.hash = hash
+    document.documentElement.lang = 'en'
+    const linkCode = takeLinkCode()
+    render(
+      <Providers backend={backend} initialLang="en">
+        <App linkCode={linkCode} />
+      </Providers>,
+    )
+    return { user: userEvent.setup(), backend }
+  }
+
+  it('takes an invited person from the link to the deck', async () => {
+    const { user, backend } = startFull(nobody, 'invite=abc_DEF-123')
+    expect(location.hash).toBe('#/')
+    expect(backend.openLink).not.toHaveBeenCalled()
+    backend.setPassword.mockRejectedValueOnce(new AppError('weak_password'))
+    await user.type(await screen.findByLabelText('Password'), 'long enough password')
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
+    await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('too weak'))
+    await user.click(screen.getByRole('button', { name: 'Save password' }))
     await join(user)
-    expect(await screen.findByText(/Phone notifications come with the full version/)).toBeVisible()
+    expect(await screen.findByText('0 of 20 today')).toBeVisible()
+    expect(backend.openLink).toHaveBeenCalledExactlyOnceWith({ type: 'invite', code: 'abc_DEF-123' })
+    expect(backend.setPassword).toHaveBeenCalledTimes(2)
+  })
+
+  it('turns away an account without an invitation', async () => {
+    const { user, backend } = startFull({ ...nobody, signedIn: true })
+    expect(await screen.findByText('This account has no invitation to WoofFlip.')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Sign out' }))
+    expect(backend.signOut).toHaveBeenCalledOnce()
+  })
+
+  it('confirms that the data is gone', async () => {
+    const { user, backend } = startFull({ ...nobody, signedIn: true, access: true, nick: 'tester' }, '/me')
+    await user.click(await screen.findByRole('button', { name: 'Delete my data' }))
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Delete my data' }))
+    expect(await screen.findByText(/Your email and password stay/)).toBeVisible()
+    expect(backend.deleteData).toHaveBeenCalledOnce()
+    expect(backend.signOut).toHaveBeenCalledOnce()
   })
 })

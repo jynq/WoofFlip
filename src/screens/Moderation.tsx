@@ -58,7 +58,6 @@ function Item({ item }: { item: QueueItem }) {
         {item.description}
       </p>
       {item.people && <p>{t.moderation.people}</p>}
-      {item.flags.length > 0 && <p>{t.moderation.flags(item.flags.join(', '))}</p>}
       {item.reports.map((report, i) => (
         <p key={i}>
           {t.report.reasons[report.reason]}

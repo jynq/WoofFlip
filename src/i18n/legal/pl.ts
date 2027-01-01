@@ -11,8 +11,8 @@ export const pl: LegalTexts = {
     {
       heading: '2. Konto',
       paragraphs: [
-        'Oglądać i głosować można bez konta. Konto jest potrzebne do dodawania zdjęć i publikowania memów. Może je założyć osoba, która ukończyła 16 lat.',
-        'Konto możesz usunąć w każdej chwili w zakładce Moje.',
+        'Bez konta działa wersja demo: ma przykładowe zdjęcia, a wszystko, co w niej zrobisz, zostaje w Twojej przeglądarce. Pełna wersja jest dla osób, które dostały zaproszenie i ukończyły 16 lat.',
+        'Swoje dane możesz usunąć w każdej chwili w zakładce Moje. E-mail i hasło mogą służyć też innym aplikacjom tej samej firmy, dlatego usuwamy je na osobną prośbę.',
       ],
     },
     {
@@ -61,7 +61,7 @@ export const pl: LegalTexts = {
     {
       heading: '9. Zgłoszenia i moderacja',
       paragraphs: [
-        'Każdą treść można zgłosić przyciskiem „Zgłoś”, także bez konta. Zgłoszoną treść możemy ukryć do czasu sprawdzenia. Decyzje podejmuje człowiek, a automatyczny filtr tylko pomaga.',
+        'Każdą treść można zgłosić przyciskiem „Zgłoś”. Osoba bez konta może napisać na adres podany na jyn.com.pl. Zgłoszoną treść możemy ukryć do czasu sprawdzenia. Nowe zdjęcia i zgłoszenia sprawdza człowiek.',
         'Gdy usuwamy treść lub blokujemy konto, podajemy autorowi powód. Od decyzji można się odwołać, pisząc na adres podany na jyn.com.pl. Odwołanie rozpatruje człowiek. Możesz też pójść do sądu lub skorzystać z pozasądowego rozstrzygania sporów.',
         'Gdy zdjęcie narusza prawo lub ten regulamin, usuwamy je razem ze wszystkimi memami. Konto, które robi to poważnie lub wielokrotnie, blokujemy.',
       ],
@@ -69,7 +69,7 @@ export const pl: LegalTexts = {
     {
       heading: '10. Ranking i kolejność kart',
       paragraphs: [
-        'Talia dnia pokazuje najpierw treści z ostatnich 48 godzin, a potem pozostałe w losowej kolejności. Ranking zależy od tego, jaka część głosujących danego dnia wybrała Woof!. Głosy bez konta liczą się słabiej. Nie dobieramy kart na podstawie profilu osoby.',
+        'Talia dnia pokazuje najpierw treści z ostatnich 48 godzin, a potem pozostałe w losowej kolejności. Ranking zależy od tego, jaka część głosujących danego dnia wybrała Woof!. Nie dobieramy kart na podstawie profilu osoby.',
       ],
     },
     {
@@ -104,25 +104,24 @@ export const pl: LegalTexts = {
     {
       heading: 'Jakie dane i po co',
       paragraphs: [
-        'Konto: e-mail, zaszyfrowane hasło, nick i potwierdzenie ukończenia 16 lat. Są potrzebne do prowadzenia konta (art. 6 ust. 1 lit. b RODO).',
+        'Konto: e-mail, hasło w postaci skrótu, nick i potwierdzenie ukończenia 16 lat. Są potrzebne do prowadzenia konta (art. 6 ust. 1 lit. b RODO).',
         'Treści: zdjęcia, opisy i memy. Pokazujemy je zgodnie z regulaminem (art. 6 ust. 1 lit. b RODO). Lokalizację i inne dane zapisane w pliku usuwamy w Twojej przeglądarce, przed wysłaniem zdjęcia.',
-        'Głosy, zgłoszenia i blokady: przy głosowaniu bez konta tworzymy losowy identyfikator. Służą do liczenia rankingu i ochrony przed nadużyciami (art. 6 ust. 1 lit. f RODO), a przy zgłoszeniach także do spełnienia obowiązków prawnych (art. 6 ust. 1 lit. c RODO).',
-        'Powiadomienia na telefon: adres powiadomień nadany przez przeglądarkę, klucze do ich szyfrowania i język, wyłącznie za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Wycofasz ją przełącznikiem w zakładce Moje.',
+        'Głosy, zgłoszenia i blokady: są przypisane do konta, a innym pokazujemy tylko liczbę głosów Woof!. Służą do liczenia rankingu i ochrony przed nadużyciami (art. 6 ust. 1 lit. f RODO), a przy zgłoszeniach także do spełnienia obowiązków prawnych (art. 6 ust. 1 lit. c RODO).',
+        'Adres IP: serwer używa go do ograniczania liczby zapytań i ochrony przed atakami (art. 6 ust. 1 lit. f RODO).',
         'pet-wet: zdjęcie i rasa psa, wyłącznie za osobną zgodą (art. 6 ust. 1 lit. a RODO). Wycofasz ją w zakładce Moje.',
       ],
     },
     {
       heading: 'Komu przekazujemy dane',
       paragraphs: [
-        'Bazę, konta i pliki przechowuje Supabase. Strona działa na GitHub Pages, które zapisuje adresy IP odwiedzających. Jeśli włączony jest automatyczny filtr, zdjęcia i teksty sprawdza usługa moderacji OpenAI. Część tych firm działa w USA, a przekazanie opiera się na mechanizmach z rozdziału V RODO.',
-        'Powiadomienia dostarcza producent Twojej przeglądarki lub systemu, na przykład Google, Apple, Mozilla lub Microsoft. Ich treść jest zaszyfrowana.',
+        'Bazę, konta i pliki trzymamy na własnym serwerze. Ruch do niego przechodzi przez Cloudflare, a zaszyfrowane kopie zapasowe są też w iCloud firmy Apple. Sama strona działa na GitHub Pages, które zapisuje adresy IP odwiedzających. Część tych firm działa w USA, a przekazanie opiera się na mechanizmach z rozdziału V RODO.',
         'Danych nie sprzedajemy i nie używamy do reklam.',
       ],
     },
     {
       heading: 'Jak długo',
       paragraphs: [
-        'Dane konta i treści trzymamy do ich usunięcia przez Ciebie, a adres powiadomień do ich wyłączenia, wylogowania lub usunięcia konta. Powody usunięcia treści przez moderatora przechowujemy przez czas potrzebny do odwołania i obrony przed roszczeniami.',
+        'Dane konta i treści trzymamy do ich usunięcia przez Ciebie. Z kopii zapasowych znikają najpóźniej po około 6 miesiącach. Powody usunięcia treści przez moderatora przechowujemy przez czas potrzebny do odwołania i obrony przed roszczeniami.',
       ],
     },
     {

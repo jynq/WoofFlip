@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useBackend } from '../backend'
+import { hasServer, useBackend } from '../backend'
 import type { Card, Mine as MineData, Notice } from '../backend/types'
 import { MemeChoice } from '../components/MemeChoice'
 import { Dialog } from '../components/Dialog'
@@ -9,7 +9,7 @@ import { Picture } from '../components/Picture'
 import { Screen, ThemeToggle } from '../components/Shell'
 import { Loaded } from '../components/States'
 import { useAction, useMine, useViewer } from '../hooks/queries'
-import { go, href, joinHref } from '../hooks/useRoute'
+import { go, href, joinHref, signInHref } from '../hooks/useRoute'
 import { LANGS, LOCALES, useI18n } from '../i18n'
 import { finishMemes } from '../lib/keep'
 import { currentPush } from '../lib/push'
@@ -34,6 +34,11 @@ export function Mine() {
               <a className="ghost" href={href('/meme')}>
                 {t.quick.noAccount}
               </a>
+              {hasServer() && (
+                <a className="link" href={signInHref()}>
+                  {t.account.haveAccount}
+                </a>
+              )}
             </>
           )
         }
@@ -199,7 +204,7 @@ function News({ notices }: { notices: Notice[] }) {
 function useForgetViewer() {
   const queries = useQueryClient()
   return () => {
-    queries.setQueryData(['viewer'], { signedIn: false, nick: null, admin: false, unread: 0 })
+    queries.setQueryData(['viewer'], { signedIn: false, access: false, nick: null, admin: false, unread: 0 })
     queries.removeQueries({ queryKey: ['content', 'mine'] })
   }
 }
@@ -291,15 +296,18 @@ function RemoveAccount({ photos, onClose }: { photos: Card[]; onClose: () => voi
           await backend.deletePhoto(id, memes)
         }
       }
-      await backend.deleteAccount()
+      await backend.deleteData()
       await (await currentPush())?.unsubscribe()
-      forget()
+      if (demo) return forget()
+      // Signing out opens the demo, which keeps the address and so shows the confirmation.
+      go('/deleted')
+      await backend.signOut()
     },
     {
-      done: demo ? t.account.removedDemo : t.account.removed,
+      done: demo ? t.account.removedDemo : undefined,
       after: () => {
         onClose()
-        go('/')
+        if (demo) go('/')
       },
     },
   )

@@ -27,6 +27,16 @@ export function Legal({ page }: { page: 'terms' | 'privacy' }) {
   )
 }
 
+/** The last thing someone sees after deleting their data. By now they are signed out. */
+export function DataDeleted() {
+  const { t } = useI18n()
+  return (
+    <Screen title={t.account.removedTitle} back="/">
+      <p>{t.account.removedText}</p>
+    </Screen>
+  )
+}
+
 export function Credits() {
   const { t } = useI18n()
   return (

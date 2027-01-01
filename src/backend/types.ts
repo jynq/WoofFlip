@@ -1,3 +1,4 @@
+import type { LinkCode } from '../lib/linkCode'
 import type { StickerName } from '../lib/stickers'
 
 export type Kind = 'dog' | 'cat' | 'other'
@@ -43,7 +44,8 @@ export type Card = {
 
 export type Target = Pick<Card, 'type' | 'id'>
 
-export type Viewer = { signedIn: boolean; nick: string | null; admin: boolean; unread: number }
+/** `access` is false for someone whose account belongs only to another app on the same server. */
+export type Viewer = { signedIn: boolean; access: boolean; nick: string | null; admin: boolean; unread: number }
 export type Deck = { cards: Card[]; done: number; size: number }
 export type PhotoDetails = { photo: Card; memes: Card[] }
 
@@ -73,19 +75,18 @@ export type NewPhoto = {
 }
 
 export type KeptMeme = { id: string; picture: Blob }
-export type QueueItem = Card & { flags: string[]; people: boolean; reports: { reason: ReportReason; note: string }[] }
-export type SignUp = { nick: string; email: string; password: string; adult: boolean }
+export type QueueItem = Card & { people: boolean; reports: { reason: ReportReason; note: string }[] }
 
 export const ERROR_CODES = [
   'adult_required',
   'consent_required',
   'delete_failed',
-  'email_invalid',
-  'email_taken',
   'invalid_credentials',
   'limit_reached',
+  'link_invalid',
   'nick_invalid',
   'nick_taken',
+  'no_access',
   'no_account',
   'not_allowed',
   'not_found',
@@ -142,13 +143,14 @@ export interface Backend {
   savePush(subscription: PushSubscriptionJSON, lang: string): Promise<void>
   removePush(endpoint: string): Promise<void>
 
-  /** Resolves to 'confirm' when the e-mail address has to be confirmed first. */
-  signUp(form: SignUp): Promise<'done' | 'confirm'>
   chooseNick(nick: string, adult: boolean): Promise<void>
   signIn(email: string, password: string): Promise<void>
   signOut(): Promise<void>
-  sendPasswordReset(email: string): Promise<void>
+  /** Uses up the code of an invitation or a password link, and signs the person in. */
+  openLink(link: LinkCode): Promise<void>
   setPassword(password: string): Promise<void>
-  onPasswordRecovery(callback: () => void): () => void
-  deleteAccount(): Promise<void>
+  /** Called when the session ends, here or because it expired. */
+  onSignedOut(callback: () => void): void
+  /** Deletes everything in WoofFlip. The sign-in itself stays, because other apps may use it. */
+  deleteData(): Promise<void>
 }

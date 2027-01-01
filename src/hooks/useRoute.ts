@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react'
 export type Route = { path: string[]; next: string | null }
 
 export const href = (path: string) => `#${path}`
+export const signInHref = (next = '/') => href(`/sign-in?next=${encodeURIComponent(next)}`)
 export const joinHref = (next: string) => href(`/join?next=${encodeURIComponent(next)}`)
 
 export function go(path: string, { replace = false } = {}) {
