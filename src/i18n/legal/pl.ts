@@ -107,6 +107,7 @@ export const pl: LegalTexts = {
         'Konto: e-mail, hasło w postaci skrótu, nick i potwierdzenie ukończenia 16 lat. Są potrzebne do prowadzenia konta (art. 6 ust. 1 lit. b RODO).',
         'Treści: zdjęcia, opisy i memy. Pokazujemy je zgodnie z regulaminem (art. 6 ust. 1 lit. b RODO). Lokalizację i inne dane zapisane w pliku usuwamy w Twojej przeglądarce, przed wysłaniem zdjęcia.',
         'Głosy, zgłoszenia i blokady: są przypisane do konta, a innym pokazujemy tylko liczbę głosów Woof!. Służą do liczenia rankingu i ochrony przed nadużyciami (art. 6 ust. 1 lit. f RODO), a przy zgłoszeniach także do spełnienia obowiązków prawnych (art. 6 ust. 1 lit. c RODO).',
+        'Powiadomienia na telefon: adres powiadomień nadany przez przeglądarkę, klucze do ich szyfrowania i język, wyłącznie za Twoją zgodą (art. 6 ust. 1 lit. a RODO). Wycofasz ją przełącznikiem w zakładce Moje.',
         'Adres IP: serwer używa go do ograniczania liczby zapytań i ochrony przed atakami (art. 6 ust. 1 lit. f RODO).',
         'pet-wet: zdjęcie i rasa psa, wyłącznie za osobną zgodą (art. 6 ust. 1 lit. a RODO). Wycofasz ją w zakładce Moje.',
       ],
@@ -115,13 +116,14 @@ export const pl: LegalTexts = {
       heading: 'Komu przekazujemy dane',
       paragraphs: [
         'Bazę, konta i pliki trzymamy na własnym serwerze. Ruch do niego przechodzi przez Cloudflare, a zaszyfrowane kopie zapasowe są też w iCloud firmy Apple. Sama strona działa na GitHub Pages, które zapisuje adresy IP odwiedzających. Część tych firm działa w USA, a przekazanie opiera się na mechanizmach z rozdziału V RODO.',
+        'Powiadomienia dostarcza producent Twojej przeglądarki lub systemu, na przykład Google, Apple, Mozilla lub Microsoft. Ich treść jest zaszyfrowana.',
         'Danych nie sprzedajemy i nie używamy do reklam.',
       ],
     },
     {
       heading: 'Jak długo',
       paragraphs: [
-        'Dane konta i treści trzymamy do ich usunięcia przez Ciebie. Z kopii zapasowych znikają najpóźniej po około 6 miesiącach. Powody usunięcia treści przez moderatora przechowujemy przez czas potrzebny do odwołania i obrony przed roszczeniami.',
+        'Dane konta i treści trzymamy do ich usunięcia przez Ciebie, a adres powiadomień do ich wyłączenia, wylogowania lub usunięcia danych. Z kopii zapasowych znikają najpóźniej po około 6 miesiącach. Powody usunięcia treści przez moderatora przechowujemy przez czas potrzebny do odwołania i obrony przed roszczeniami.',
       ],
     },
     {

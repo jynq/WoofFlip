@@ -107,6 +107,7 @@ export const en: LegalTexts = {
         'Account: email, hashed password, nickname and confirmation that you are at least 16. We need them to run your account (GDPR Art. 6(1)(b)).',
         'Content: photos, descriptions and memes. We show them as the terms describe (GDPR Art. 6(1)(b)). Location and other data stored in the file are removed in your browser, before the photo is sent.',
         'Votes, reports and blocks: they belong to your account, and others only see the number of Woof! votes. They serve to count the ranking and prevent abuse (GDPR Art. 6(1)(f)) and, for reports, also to meet legal duties (GDPR Art. 6(1)(c)).',
+        'Phone notifications: the notification address given by your browser, the keys to encrypt them and your language, only with your consent (GDPR Art. 6(1)(a)). You can withdraw it with the switch under Mine.',
         'IP address: the server uses it to limit the number of requests and to protect against attacks (GDPR Art. 6(1)(f)).',
         'pet-wet: the photo and the dog’s breed, only with separate consent (GDPR Art. 6(1)(a)). You can withdraw it under Mine.',
       ],
@@ -115,13 +116,14 @@ export const en: LegalTexts = {
       heading: 'Who receives data',
       paragraphs: [
         'We keep the database, accounts and files on our own server. Traffic to it passes through Cloudflare, and encrypted backups are also stored in Apple’s iCloud. The site itself runs on GitHub Pages, which logs visitors’ IP addresses. Some of these companies operate in the USA, and transfers rely on the mechanisms in Chapter V of the GDPR.',
+        'Notifications are delivered by the maker of your browser or system, for example Google, Apple, Mozilla or Microsoft. Their content is encrypted.',
         'We do not sell data or use it for advertising.',
       ],
     },
     {
       heading: 'How long',
       paragraphs: [
-        'We keep account data and content until you delete them. They leave the backups after about 6 months at the latest. Reasons for removals by a moderator are kept for as long as needed for appeals and for defence against claims.',
+        'We keep account data and content until you delete them, and the notification address until you turn notifications off, sign out or delete your data. They leave the backups after about 6 months at the latest. Reasons for removals by a moderator are kept for as long as needed for appeals and for defence against claims.',
       ],
     },
     {

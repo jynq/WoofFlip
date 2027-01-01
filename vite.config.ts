@@ -21,7 +21,12 @@ export default defineConfig({
       },
       {
         extends: true,
-        test: { name: 'db', environment: 'node', include: ['supabase/tests/**/*.test.ts'], testTimeout: 20000 },
+        test: {
+          name: 'db',
+          environment: 'node',
+          include: ['supabase/tests/**/*.test.ts', 'sender/*.test.ts'],
+          testTimeout: 20000,
+        },
       },
     ],
   },

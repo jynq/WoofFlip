@@ -114,6 +114,7 @@ export const pl = {
   push: {
     label: 'Powiadom mnie, gdy ktoś przerobi moje zdjęcie',
     note: 'Najwyżej raz dziennie. Działa na tym urządzeniu.',
+    busy: 'Chwileczkę, to może potrwać do pół minuty…',
     on: 'Powiadomienia włączone',
     off: 'Powiadomienia wyłączone',
     blocked: 'Przeglądarka blokuje powiadomienia. Zezwól na nie w ustawieniach tej strony.',

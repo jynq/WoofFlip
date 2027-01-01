@@ -89,10 +89,6 @@ export function createSupabaseBackend(
     return path
   }
 
-  const notYet = async (): Promise<never> => {
-    throw new AppError('not_allowed')
-  }
-
   return {
     demo: false,
 
@@ -185,10 +181,10 @@ export function createSupabaseBackend(
         }),
       ),
 
-    // This server does not send phone notifications yet.
-    pushKey: async () => null,
-    savePush: notYet,
-    removePush: async () => {},
+    pushKey: () => call('get_push_key'),
+    savePush: ({ endpoint, keys }, lang) =>
+      call('save_push', { p_endpoint: endpoint, p_p256dh: keys?.p256dh, p_auth: keys?.auth, p_lang: lang }),
+    removePush: (endpoint) => call('remove_push', { p_endpoint: endpoint }),
 
     chooseNick: (nick, adult) => call('create_profile', { p_nick: nick, p_adult: adult, p_terms: TERMS_VERSION }),
     async signIn(email, password) {

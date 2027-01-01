@@ -12,7 +12,7 @@ Przesuwaj zdjęcia zwierząt, głosuj na najlepsze i rób z nich memy. Aplikacja
 - Edytor memów z trzema stylami, przesuwaniem i zmianą wielkości tekstu oraz naklejkami
 - Memy z własnego zdjęcia bez konta; zdjęcie nie opuszcza urządzenia
 - Udostępnianie z linkiem i adres aplikacji na każdym zapisanym obrazku
-- Opcjonalne powiadomienia na telefon o przeróbkach, najwyżej raz dziennie (jeszcze nie działają)
+- Opcjonalne powiadomienia na telefon o przeróbkach, najwyżej raz dziennie
 - Memy są przypięte do oryginału, a jego autor dowiaduje się o nowych
 - Przy usuwaniu zdjęcia właściciel decyduje, czy znikną też memy
 - Zgłoszenia, blokowanie i kolejka moderacji
@@ -48,6 +48,7 @@ Wymaga Dockera i `psql`.
 ```bash
 npm run db -- start     # wypisze adres API i klucz publishable
 cp .env.example .env    # wklej tam oba
+npm ci --prefix sender
 npm run test:db         # czyści zdjęcia w lokalnej bazie
 ```
 
@@ -65,7 +66,26 @@ Potem:
 3. Wysyłaj zaproszenia w postaci `https://woofflip.jyn.com.pl/#invite=KOD`, gdzie kod to `hashed_token` z linku z zaproszeniem. Przy zapomnianym haśle użyj `#recovery=KOD`. Aplikacja nie wysyła e-maili.
 4. Nadaj sobie rolę moderatora: `insert into woofflip_private.admins select id from woofflip_private.profiles where nick = 'twoj-nick';` Każde nowe zdjęcie czeka na moderatora.
 
-Powiadomienia na telefon są w aplikacji, ale pozostają ukryte, bo serwer jeszcze ich nie wysyła.
+### Powiadomienia na telefon
+
+Program z katalogu `sender` pyta serwer o nowości i wysyła powiadomienia. Korzysta z publicznego API z własnym tokenem, który pozwala wywoływać tylko przygotowane dla niego funkcje, i nawiązuje tylko połączenia wychodzące. Trzymaj jego kontener z dala od sieci bazy. Dopóki nie uruchomi się pierwszy raz, aplikacja ukrywa przełącznik.
+
+1. Zbuduj obraz: `docker build -t woofflip-sender sender`
+2. Raz przygotuj ustawienia z tabeli poniżej. Oba polecenia wypisują sekrety, więc kieruj wynik prosto do chronionego pliku:
+   - `docker run --rm woofflip-sender node keys.ts` tworzy dwa klucze VAPID. Późniejsza zmiana kluczy wyłącza powiadomienia na wszystkich urządzeniach.
+   - `docker run --rm -e JWT_SECRET woofflip-sender node token.ts` tworzy token ważny 5 lat. Sekret JWT serwera jest potrzebny tylko w tej chwili.
+3. Uruchom obraz z tymi ustawieniami:
+
+| Ustawienie                                 | Wartość                       |
+| ------------------------------------------ | ----------------------------- |
+| `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | Takie same jak w aplikacji    |
+| `SENDER_TOKEN`                             | Token                         |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`    | Klucze                        |
+| `VAPID_SUBJECT`                            | `https://woofflip.jyn.com.pl` |
+
+Dostęp odbierzesz poleceniem `revoke woofflip_sender from authenticator;`.
+
+Na iPhonie i iPadzie powiadomienia działają dopiero po dodaniu aplikacji do ekranu początkowego.
 
 ## Struktura
 
@@ -75,6 +95,7 @@ Powiadomienia na telefon są w aplikacji, ale pozostają ukryte, bo serwer jeszc
 | `src/screens`, `src/components` | Interfejs aplikacji                                                 |
 | `src/i18n`                      | Teksty interfejsu, regulamin i polityka prywatności w każdym języku |
 | `supabase/migrations`           | Tabele i funkcje, w których są wszystkie zasady                     |
+| `sender`                        | Program, który wysyła powiadomienia na telefon                      |
 
 Zmiany w `main` są publikowane na GitHub Pages.
 

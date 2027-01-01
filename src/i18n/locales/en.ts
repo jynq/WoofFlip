@@ -111,6 +111,7 @@ export const en: Messages = {
   push: {
     label: 'Notify me when someone remixes my photo',
     note: 'Once a day at most. Applies to this device.',
+    busy: 'One moment, this can take up to half a minute…',
     on: 'Notifications on',
     off: 'Notifications off',
     blocked: 'Your browser blocks notifications. Allow them in the settings for this site.',

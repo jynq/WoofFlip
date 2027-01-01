@@ -41,7 +41,11 @@ export function PushSetting() {
   if (!pushSupported()) return <p className="small dim">{needsHomeScreen() ? t.push.homeScreen : t.push.unsupported}</p>
   return (
     <fieldset disabled={change.isPending}>
-      <Check checked={on.data ?? false} onChange={(wanted) => change.mutate(wanted)} note={t.push.note}>
+      <Check
+        checked={on.data ?? false}
+        onChange={(wanted) => change.mutate(wanted)}
+        note={change.isPending ? t.push.busy : t.push.note}
+      >
         {t.push.label}
       </Check>
     </fieldset>

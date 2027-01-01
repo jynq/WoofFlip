@@ -3,12 +3,15 @@ import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { round, type Outcome, type Payload } from '../../sender/round.ts'
+import { connect } from '../../sender/server.ts'
+import { senderToken } from '../../sender/token.ts'
 import { createSupabaseBackend } from '../../src/backend/supabase.ts'
 import type { Backend, NewPhoto } from '../../src/backend/types.ts'
 
 const status = execFileSync('npm', ['run', '--silent', 'db', '--', 'status', '--output', 'env'], { encoding: 'utf8' })
 const env = Object.fromEntries([...status.matchAll(/^(\w+)="(.*)"$/gm)].map(([, name, value]) => [name, value]))
-const { API_URL, PUBLISHABLE_KEY, SECRET_KEY, DB_URL } = env
+const { API_URL, PUBLISHABLE_KEY, SECRET_KEY, DB_URL, JWT_SECRET } = env
 const PASSWORD = 'correct horse battery'
 
 const sql = (query: string) => execFileSync('psql', [DB_URL, '-qtAX', '-c', query], { encoding: 'utf8' }).trim()
@@ -132,7 +135,8 @@ describe('accounts', () => {
     await expect(other.app.chooseNick(uniqueNick('other'), true)).rejects.toMatchObject({ code: 'no_access' })
 
     const functions = sql(`select p.proname || ' ' || coalesce((select json_object_agg(name, null)::text
-        from unnest(p.proargnames) name), '{}') from pg_proc p where pronamespace = 'woofflip'::regnamespace`)
+        from unnest(p.proargnames) name), '{}') from pg_proc p where pronamespace = 'woofflip'::regnamespace
+        and has_function_privilege('authenticated', oid, 'execute')`)
       .split('\n')
       .map((line) => [line.slice(0, line.indexOf(' ')), JSON.parse(line.slice(line.indexOf(' ')))] as const)
       .filter(([name]) => name !== 'get_viewer')
@@ -415,6 +419,153 @@ describe('meme layout', () => {
       const args = { p_photo: id, p_top: 'Hi', p_bottom: '', p_style: 'classic', p_layout }
       expect((await author.client.rpc('add_meme', args)).error, JSON.stringify(p_layout)).not.toBeNull()
     }
+  })
+})
+
+describe('phone notifications', () => {
+  const device = (endpoint = `https://fcm.googleapis.com/fcm/send/${randomUUID()}`) => ({
+    endpoint,
+    keys: { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) },
+  })
+  let sender: ReturnType<typeof connect>
+  /** Runs the sender once and returns what reached the phones. */
+  async function sent(outcome: Outcome = 'sent') {
+    const messages: (Payload & { endpoint: string })[] = []
+    await round(sender, async ({ endpoint }, payload) => {
+      messages.push({ endpoint, ...payload })
+      return outcome
+    })
+    return messages
+  }
+  const nextDay = () =>
+    sql(`update woofflip_private.profiles set last_push_at = last_push_at - interval '25 hours';
+      update woofflip_private.notices set created_at = created_at - interval '25 hours';
+      update woofflip_private.memes set created_at = created_at - interval '25 hours';
+      update woofflip_private.push_devices set created_at = created_at - interval '25 hours'`)
+
+  beforeAll(() => {
+    sql('delete from woofflip_private.push_key')
+    sender = connect(API_URL, PUBLISHABLE_KEY, senderToken(JWT_SECRET))
+  })
+  beforeEach(() => {
+    sql('delete from woofflip_private.push_devices; update woofflip_private.profiles set last_push_at = null')
+  })
+  afterAll(() => {
+    sql('delete from woofflip_private.push_key')
+  })
+
+  it('are offered once the sender has run', async () => {
+    expect(await owner.app.pushKey()).toBeNull()
+    await sender.setKey('C'.repeat(87))
+    await sender.setKey('B'.repeat(87))
+    expect(await owner.app.pushKey()).toBe('B'.repeat(87))
+  })
+
+  it('go out once a day, only to people who asked for them', async () => {
+    const id = await livePhoto()
+    await addMeme(id)
+    expect(await sent()).toEqual([])
+
+    const phone = device()
+    await owner.app.savePush(phone, 'pl')
+    expect(await sent()).toMatchObject([{ endpoint: phone.endpoint, title: 'Powiadomienia działają' }])
+    expect(await sent()).toEqual([])
+
+    await addMeme(id)
+    const [message, ...rest] = await sent()
+    expect(message).toEqual({
+      endpoint: phone.endpoint,
+      title: 'Ktoś przerobił Twojego psa!',
+      body: `${author.nick} robi mema ze zdjęcia „Burek”`,
+      photo: id,
+    })
+    expect(rest).toEqual([])
+
+    await addMeme(id, 'Again')
+    await addMeme(id, 'And again')
+    expect(await sent()).toEqual([])
+    nextDay()
+    expect(await sent()).toMatchObject([{ body: 'Nowe memy z Twoich zdjęć: 2' }])
+    nextDay()
+    expect(await sent()).toEqual([])
+
+    await owner.app.removePush(phone.endpoint)
+    await addMeme(id, 'Off')
+    expect(await sent()).toEqual([])
+  })
+
+  it('stay silent about own memes, blocked people and news already read', async () => {
+    const id = await livePhoto()
+    await owner.app.savePush(device(), 'en')
+    await sent()
+    await owner.app.addMeme(id, { top: 'Me', bottom: '', style: 'classic' })
+    expect(await sent()).toEqual([])
+    const meme = await addMeme(id)
+    await owner.app.blockAuthor({ type: 'meme', id: meme })
+    expect(await sent()).toEqual([])
+    await owner.app.unblock(author.nick)
+    await owner.app.markNoticesRead()
+    expect(await sent()).toEqual([])
+    await addMeme(id, 'New')
+    expect(await sent()).toMatchObject([{ title: 'Someone remixed your dog!' }])
+  })
+
+  it('stop for people who lost access', async () => {
+    const id = await livePhoto()
+    await owner.app.savePush(device(), 'en')
+    await sent()
+    await addMeme(id)
+    sql(`delete from private.app_members where user_id = '${owner.id}'`)
+    expect(await sent()).toEqual([])
+    invite(owner.id)
+    expect(await sent()).toHaveLength(1)
+  })
+
+  it('are tried again when a push service is down, and forget a device that is gone', async () => {
+    const id = await livePhoto()
+    await owner.app.savePush(device(), 'en')
+    await sent()
+    await addMeme(id)
+    expect(await sent('later')).toHaveLength(1)
+    expect(await sent('gone')).toHaveLength(1)
+    expect(sql('select count(*) from woofflip_private.push_devices')).toBe('0')
+    expect(await sent()).toEqual([])
+  })
+
+  it('accept only known push services and move a device to its new owner', async () => {
+    await expect(owner.app.savePush(device('https://example.com/fcm.googleapis.com/'), 'pl')).rejects.toThrow()
+    await expect(owner.app.savePush(device('http://127.0.0.1/'), 'pl')).rejects.toThrow()
+    const shared = device()
+    await owner.app.savePush(shared, 'pl')
+    await author.app.savePush(shared, 'pl')
+    await owner.app.removePush(shared.endpoint)
+    expect(sql(`select user_id from woofflip_private.push_devices where endpoint = '${shared.endpoint}'`)).toBe(
+      author.id,
+    )
+  })
+
+  it('give the sender nothing but its own functions', () => {
+    const may = (what: string) => sql(`select string_agg(x::text, ',') from ${what}`)
+    expect(
+      may(`(select c.oid::regclass x from pg_class c where relnamespace in ('woofflip'::regnamespace,
+        'woofflip_private'::regnamespace, 'private'::regnamespace, 'auth'::regnamespace, 'storage'::regnamespace)
+        and relkind in ('r', 'v') and has_table_privilege('woofflip_sender', c.oid, 'select, insert, update, delete')) t`),
+    ).toBe('')
+    expect(
+      may(`(select distinct proname x from pg_proc where pronamespace in ('woofflip'::regnamespace, 'woofflip_private'::regnamespace)
+        and has_function_privilege('woofflip_sender', oid, 'execute') order by 1) t`),
+    ).toBe('claim_greetings,claim_pushes,drop_push,return_push,set_push_key')
+    expect(may(`(select 1 x from pg_roles where rolname = 'woofflip_sender' and rolcanlogin) t`)).toBe('')
+  })
+
+  it('leave the functions of the sender to the sender', async () => {
+    for (const { client } of [owner, admin, visitor()]) {
+      for (const name of ['claim_greetings', 'claim_pushes']) {
+        expect((await client.rpc(name)).error?.code, name).toBe('42501')
+      }
+      expect((await client.rpc('set_push_key', { p_key: 'B'.repeat(87) })).error?.code).toBe('42501')
+    }
+    await expect(connect(API_URL, PUBLISHABLE_KEY, senderToken('x'.repeat(40))).news()).rejects.toThrow()
   })
 })
 
